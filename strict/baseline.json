@@ -59,7 +59,6 @@
   },
   "GameBackdrop.Windows.Tests": {
     "CA1515": 1,
-    "CA1707": 47,
     "CA1711": 1,
     "CA1806": 2,
     "CA1823": 1,

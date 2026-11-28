@@ -24,7 +24,7 @@ public sealed class GlobalHotkeyTests
         new(HotkeyModifiers.Control | HotkeyModifiers.Alt | HotkeyModifiers.Shift, 0x70 + fKey - 1);
 
     [Fact]
-    public void A_hotkey_another_registration_holds_is_refused_without_throwing()
+    public void AHotkeyAnotherRegistrationHoldsIsRefusedWithoutThrowing()
     {
         using var held = GlobalHotkey.TryRegister(Unusual(23), () => { });
         Assert.NotNull(held);
@@ -35,7 +35,7 @@ public sealed class GlobalHotkeyTests
     }
 
     [Fact]
-    public void A_hotkey_disposed_is_free_to_register_again()
+    public void AHotkeyDisposedIsFreeToRegisterAgain()
     {
         GlobalHotkey.TryRegister(Unusual(22), () => { })!.Dispose();
 
@@ -45,7 +45,7 @@ public sealed class GlobalHotkeyTests
     }
 
     [Fact]
-    public void Pressing_the_hotkey_runs_its_action_once()
+    public void PressingTheHotkeyRunsItsActionOnce()
     {
         var presses = 0;
         using var hotkey = GlobalHotkey.TryRegister(Unusual(21), () => presses++);

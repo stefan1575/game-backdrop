@@ -15,7 +15,7 @@ public sealed class SingleInstanceTests
     private string _quit => _name + ".Quit";
 
     [Fact]
-    public void A_second_launch_asks_the_running_copy_to_open_its_list()
+    public void ASecondLaunchAsksTheRunningCopyToOpenItsList()
     {
         using var running = SingleInstance.Claim(_name, _event, TimeSpan.Zero)!;
         using var opened = new ManualResetEventSlim();
@@ -27,7 +27,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void A_takeover_that_gives_up_does_not_ask_the_running_copy_to_open_its_list()
+    public void ATakeoverThatGivesUpDoesNotAskTheRunningCopyToOpenItsList()
     {
         using var running = SingleInstance.Claim(_name, _event, TimeSpan.Zero)!;
         using var opened = new ManualResetEventSlim();
@@ -39,7 +39,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void An_open_list_event_this_user_may_not_open_counts_as_a_running_copy()
+    public void AnOpenListEventThisUserMayNotOpenCountsAsARunningCopy()
     {
         // An administrator copy's event, as its mutex in the test below.
         var handle = CreateLockedEvent(_event);
@@ -54,7 +54,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void The_first_copy_gets_the_guard_and_a_second_does_not()
+    public void TheFirstCopyGetsTheGuardAndASecondDoesNot()
     {
         using var first = SingleInstance.Claim(_name, _event, TimeSpan.Zero);
 
@@ -63,7 +63,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void A_copy_started_after_the_first_one_quit_gets_the_guard()
+    public void ACopyStartedAfterTheFirstOneQuitGetsTheGuard()
     {
         SingleInstance.Claim(_name, _event, TimeSpan.Zero)!.Dispose();
 
@@ -73,7 +73,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public async Task A_copy_taking_over_waits_until_the_running_copy_has_quit()
+    public async Task ACopyTakingOverWaitsUntilTheRunningCopyHasQuit()
     {
         using var running = new HeldElsewhere(_name);
 
@@ -90,7 +90,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void A_copy_taking_over_gives_up_when_the_running_copy_does_not_quit_in_time()
+    public void ACopyTakingOverGivesUpWhenTheRunningCopyDoesNotQuitInTime()
     {
         using var running = new HeldElsewhere(_name);
 
@@ -98,7 +98,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void A_copy_that_ended_without_letting_go_does_not_block_the_next_one()
+    public void ACopyThatEndedWithoutLettingGoDoesNotBlockTheNextOne()
     {
         // A thread that ends holding a mutex abandons it, as a copy that crashes does.
         var holder = new Thread(() => SingleInstance.Claim(_name, _event, TimeSpan.Zero));
@@ -111,7 +111,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void A_guard_this_user_may_not_open_counts_as_a_running_copy()
+    public void AGuardThisUserMayNotOpenCountsAsARunningCopy()
     {
         // A copy running as administrator makes the mutex with an administrators-only DACL, which
         // a normal copy can't open. Here a DACL denying everyone stands in for it.
@@ -127,7 +127,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void An_uninstall_asks_the_running_copy_to_quit_and_then_takes_its_place()
+    public void AnUninstallAsksTheRunningCopyToQuitAndThenTakesItsPlace()
     {
         using var quitAsked = new ManualResetEventSlim();
         using var running = new HeldElsewhere(_name, onQuit: quitAsked.Set);
@@ -141,7 +141,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void With_no_copy_running_there_is_none_to_ask()
+    public void WithNoCopyRunningThereIsNoneToAsk()
     {
         Assert.Equal(QuitRequest.NoneRunning, SingleInstance.AskToQuit(_quit));
         using var gone = new RunningCopy(TimeSpan.Zero, _quit, _name, _event).TryHold();
@@ -149,7 +149,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void A_quit_event_this_user_may_not_open_needs_administrator()
+    public void AQuitEventThisUserMayNotOpenNeedsAdministrator()
     {
         var locked = CreateLockedEvent(_quit);
         try
@@ -163,7 +163,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void A_second_launch_does_not_ask_the_running_copy_to_quit()
+    public void ASecondLaunchDoesNotAskTheRunningCopyToQuit()
     {
         using var running = SingleInstance.Claim(_name, _event, TimeSpan.Zero)!;
         using var quitAsked = new ManualResetEventSlim();
@@ -175,7 +175,7 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
-    public void Each_settings_scope_has_its_own_quit_signal()
+    public void EachSettingsScopeHasItsOwnQuitSignal()
     {
         var real = SingleInstance.QuitEventNameFor(null);
         var test = SingleInstance.QuitEventNameFor(@"C:\Temp\a\settings.json");
@@ -300,7 +300,7 @@ public sealed class SingleInstanceTests
     private static string ScratchSettings() => Path.Combine(Path.GetTempPath(), $"GameBackdrop.Tests.{Guid.NewGuid():N}", "settings.json");
 
     [Fact]
-    public void A_copy_of_another_scope_is_not_asked_to_quit()
+    public void ACopyOfAnotherScopeIsNotAskedToQuit()
     {
         using var quitAsked = new ManualResetEventSlim();
         using var running = new HeldElsewhere(_name, onQuit: quitAsked.Set);
