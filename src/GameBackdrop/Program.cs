@@ -53,7 +53,9 @@ internal static class Program
     /// shortcut in a <c>Startup</c> folder beside that file instead, and has a scheduled task of
     /// its own, so a test run leaves the real ones alone. A launch that finds the "Always run as
     /// administrator" task runs it and exits. A second launch opens the running copy's game list
-    /// window and exits. <c>--uninstall</c> tidies up for a package manager's uninstall.
+    /// window and exits. A run with its own <c>--settings</c> file is a test copy
+    /// (<see cref="TestCopy"/>): it runs beside the real copy, with a mutex and signals of its own,
+    /// and its tray says so. <c>--uninstall</c> tidies up for a package manager's uninstall.
     /// </summary>
     [STAThread]
     private static int Main(string[] args)
@@ -63,12 +65,11 @@ internal static class Program
         var customSettings = SettingsPathFrom(args);
         var store = new SettingsStore(customSettings ?? SettingsStore.DefaultPath);
         var exe = Environment.ProcessPath ?? Application.ExecutablePath;
-        var quitEventName = SingleInstance.QuitEventNameFor(customSettings);
         if (args.Contains(UninstallFlag))
         {
             var startupFolder = ValueOf(args, StartupFolderFlag) ?? StartupFolderFor(customSettings);
             var taskName = ValueOf(args, TaskNameFlag) ?? ScheduledTask.NameFor(customSettings);
-            var uninstall = new Uninstall(new RunningCopy(UninstallSlice, quitEventName),
+            var uninstall = new Uninstall(RunningCopy.For(UninstallSlice, customSettings),
                 new StartupShortcut(startupFolder, exe, ""), new ScheduledTask(ScheduledTask.Folder, taskName, exe, ""));
             return Uninstall(uninstall, exe, customSettings, startupFolder, taskName);
         }
@@ -85,7 +86,7 @@ internal static class Program
             return 0;
 
         // Disposed last, after the tray has put every game back: only then may a copy taking over start.
-        using var instance = SingleInstance.Claim(takeover ? TakeoverWait : TimeSpan.Zero, quitEventName);
+        using var instance = SingleInstance.Claim(takeover ? TakeoverWait : TimeSpan.Zero, customSettings);
         if (instance is null)
         {
             if (takeover)
@@ -96,7 +97,7 @@ internal static class Program
             return 0;
         }
 
-        using var tray = new TrayApplication(store, startAtLogon, always, customSettings, setUpTask: args.Contains(SetUpTaskFlag));
+        using var tray = new TrayApplication(store, startAtLogon, always, customSettings, TestCopy.For(customSettings), setUpTask: args.Contains(SetUpTaskFlag));
         // The tray app installed the UI thread's context; a second launch is answered on it.
         // Declared after the tray, so it stops (and waits out a signal in flight) before the tray
         // and its context are disposed.

@@ -12,6 +12,11 @@ namespace GameBackdrop.Windows;
 public sealed class RunningCopy(TimeSpan slice, string quitEventName, string mutexName = SingleInstance.MutexName,
     string openListEventName = SingleInstance.OpenListEventName) : IRunningCopy
 {
+    /// <summary>The running copy of a settings scope (<paramref name="customSettings"/> null for the real app).</summary>
+    public static RunningCopy For(TimeSpan slice, string? customSettings) =>
+        new(slice, SingleInstance.QuitEventNameFor(customSettings), SingleInstance.MutexNameFor(customSettings),
+            SingleInstance.OpenListEventNameFor(customSettings));
+
     public QuitRequest AskToQuit() => SingleInstance.AskToQuit(quitEventName);
 
     public IDisposable? TryHold() => SingleInstance.Claim(mutexName, openListEventName, quitEventName, slice);
