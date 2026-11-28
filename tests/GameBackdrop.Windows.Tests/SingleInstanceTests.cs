@@ -186,6 +186,120 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
+    public void TheRealCopyKeepsItsNames()
+    {
+        Assert.Equal(@"Local\GameBackdrop.SingleInstance", SingleInstance.MutexNameFor(null));
+        Assert.Equal(@"Local\GameBackdrop.OpenList", SingleInstance.OpenListEventNameFor(null));
+        Assert.Equal(@"Local\GameBackdrop.Quit", SingleInstance.QuitEventNameFor(null));
+    }
+
+    [Fact]
+    public void EachSettingsScopeHasItsOwnMutexAndOpenListSignal()
+    {
+        const string a = @"C:\Temp\a\settings.json", b = @"C:\Temp\b\settings.json";
+
+        Assert.NotEqual(SingleInstance.MutexNameFor(null), SingleInstance.MutexNameFor(a));
+        Assert.Equal(SingleInstance.MutexNameFor(a), SingleInstance.MutexNameFor(@"c:\temp\A\SETTINGS.json"));
+        Assert.NotEqual(SingleInstance.MutexNameFor(a), SingleInstance.MutexNameFor(b));
+
+        Assert.NotEqual(SingleInstance.OpenListEventNameFor(null), SingleInstance.OpenListEventNameFor(a));
+        Assert.Equal(SingleInstance.OpenListEventNameFor(a), SingleInstance.OpenListEventNameFor(@"c:\temp\A\SETTINGS.json"));
+        Assert.NotEqual(SingleInstance.OpenListEventNameFor(a), SingleInstance.OpenListEventNameFor(b));
+    }
+
+    [Fact]
+    public void TwoTestCopiesWithDifferentSettingsFilesRunSideBySideAndOpenNothing()
+    {
+        using var running = Held(SingleInstance.Claim(TimeSpan.Zero, ScratchSettings()));
+        using var opened = new ManualResetEventSlim();
+        using var listening = running.OnSecondLaunch(new SynchronizationContext(), opened.Set);
+
+        Assert.True(OnOwnThread(() => Claimed(SingleInstance.Claim(TimeSpan.Zero, ScratchSettings()))), "a test copy of another settings file didn't run");
+        Assert.False(opened.Wait(TimeSpan.FromMilliseconds(500)), "a test copy of another settings file opened the running copy's list");
+    }
+
+    [Fact]
+    public void ASecondTestCopyWithTheSameSettingsFileOpensTheRunningOnesList()
+    {
+        var settings = ScratchSettings();
+        using var running = Held(SingleInstance.Claim(TimeSpan.Zero, settings));
+        using var opened = new ManualResetEventSlim();
+        using var listening = running.OnSecondLaunch(new SynchronizationContext(), opened.Set);
+
+        Assert.False(OnOwnThread(() => Claimed(SingleInstance.Claim(TimeSpan.Zero, settings))), "a second test copy of the same settings file ran");
+        Assert.True(opened.Wait(TimeSpan.FromSeconds(5)), "the running test copy wasn't asked to open its list");
+    }
+
+    [Fact]
+    public void ATestCopyHoldsItsOwnNameAndLeavesTheRealOneFree()
+    {
+        var settings = ScratchSettings();
+        using var testCopy = Held(SingleInstance.Claim(TimeSpan.Zero, settings));
+
+        Assert.False(OnOwnThread(() => Claimed(SingleInstance.Claim(TimeSpan.Zero, settings))), "another thread took the test copy's name");
+        Assert.True(OnOwnThread(RealMutexIsFree), "the test copy holds the real copy's mutex");
+    }
+
+    [Fact]
+    public void UninstallingATestCopyQuitsOnlyThatCopy()
+    {
+        var mine = ScratchSettings();
+        using var mineAsked = new ManualResetEventSlim();
+        using var otherAsked = new ManualResetEventSlim();
+        using var running = Held(SingleInstance.Claim(TimeSpan.Zero, mine));
+        using var mineListening = running.OnQuitRequest(new SynchronizationContext(), mineAsked.Set);
+        using var other = Held(SingleInstance.Claim(TimeSpan.Zero, ScratchSettings()));
+        using var otherListening = other.OnQuitRequest(new SynchronizationContext(), otherAsked.Set);
+        var uninstall = RunningCopy.For(TimeSpan.Zero, mine);
+
+        Assert.Equal(QuitRequest.Asked, uninstall.AskToQuit());
+
+        Assert.True(mineAsked.Wait(TimeSpan.FromSeconds(5)), "the test copy wasn't asked to quit");
+        Assert.False(otherAsked.Wait(TimeSpan.FromMilliseconds(500)), "a test copy of another settings file was asked to quit");
+        // Its uninstall waits for its own copy only: held while that runs, free once it lets go.
+        Assert.False(OnOwnThread(() => Claimed(uninstall.TryHold())), "the uninstall didn't wait for its own copy");
+        running.Dispose();
+        Assert.True(OnOwnThread(() => Claimed(uninstall.TryHold())), "the uninstall waited for another copy");
+    }
+
+    /// <summary>
+    /// Whether another thread can take the real copy's mutex (letting go at once). Held by
+    /// someone else only when the real app runs on this PC, so then it counts as free if it does.
+    /// </summary>
+    private static bool RealMutexIsFree()
+    {
+        if (!Mutex.TryOpenExisting(SingleInstance.MutexName, out var mutex)) return true;
+        using (mutex)
+        {
+            bool taken;
+            try
+            {
+                taken = mutex.WaitOne(0);
+            }
+            catch (AbandonedMutexException)
+            {
+                taken = true;
+            }
+            if (taken)
+            {
+                mutex.ReleaseMutex();
+                return true;
+            }
+            return System.Diagnostics.Process.GetProcessesByName("GameBackdrop").Length > 0;
+        }
+    }
+
+    private static SingleInstance Held(SingleInstance? guard) => guard ?? throw new InvalidOperationException("Not acquired.");
+
+    /// <summary>Whether the guard was had, let go on the thread that took it.</summary>
+    private static bool Claimed(IDisposable? guard)
+    {
+        using (guard) return guard is not null;
+    }
+
+    private static string ScratchSettings() => Path.Combine(Path.GetTempPath(), $"GameBackdrop.Tests.{Guid.NewGuid():N}", "settings.json");
+
+    [Fact]
     public void A_copy_of_another_scope_is_not_asked_to_quit()
     {
         using var quitAsked = new ManualResetEventSlim();

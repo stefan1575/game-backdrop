@@ -4,6 +4,9 @@
     <Project Path="src/GameBackdrop.Windows/GameBackdrop.Windows.csproj" />
     <Project Path="src/GameBackdrop/GameBackdrop.csproj" />
   </Folder>
+  <Folder Name="/strict/">
+    <Project Path="strict/Scan/Scan.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/GameBackdrop.Core.Tests/GameBackdrop.Core.Tests.csproj" />
     <Project Path="tests/GameBackdrop.Windows.Tests/GameBackdrop.Windows.Tests.csproj" />

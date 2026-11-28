@@ -1,0 +1,54 @@
+# Style preferences for this repo: they describe the style the code already has, so the IDE
+# rules (all on, see Directory.Build.props) hold the code to its own style. Preferences only:
+# no rule's severity is set here, since lowering one would be a suppression (strict/README.md).
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{csproj,props,targets,slnx,xml,json,yml,yaml}]
+indent_size = 2
+
+[*.cs]
+# var everywhere.
+csharp_style_var_for_built_in_types = true
+csharp_style_var_when_type_is_apparent = true
+csharp_style_var_elsewhere = true
+
+# Braces only where a body spans lines.
+csharp_prefer_braces = when_multiline
+
+# Expression bodies wherever they fit.
+csharp_style_expression_bodied_methods = true
+csharp_style_expression_bodied_constructors = true
+csharp_style_expression_bodied_operators = true
+csharp_style_expression_bodied_properties = true
+csharp_style_expression_bodied_indexers = true
+csharp_style_expression_bodied_accessors = true
+csharp_style_expression_bodied_lambdas = true
+csharp_style_expression_bodied_local_functions = true
+
+# File-scoped namespaces.
+csharp_style_namespace_declarations = file_scoped
+
+# Several object initializer members on one line.
+csharp_new_line_before_members_in_object_initializers = false
+
+# Arithmetic is left to precedence; a comparison inside a comparison is bracketed.
+dotnet_style_parentheses_in_arithmetic_binary_operators = never_if_unnecessary
+dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity
+dotnet_style_parentheses_in_other_binary_operators = always_for_clarity
+
+# An if that returns or assigns stays an if.
+dotnet_style_prefer_conditional_expression_over_return = false
+dotnet_style_prefer_conditional_expression_over_assignment = false
+
+# A case's braced block lines up with the case label.
+csharp_indent_case_contents_when_block = false
+
+# Import boundary: a banned API (src/GameBackdrop.Core/BannedSymbols.txt) fails the build.
+dotnet_diagnostic.RS0030.severity = error

@@ -48,4 +48,15 @@ public sealed class StartupShortcutTests : IDisposable
         Assert.False(shortcut.Exists);
         Assert.Null(shortcut.Read());
     }
+
+    [Fact]
+    public void ASettingsRunKeepsItsShortcutInAStartupFolderBesideItsSettingsFile()
+    {
+        Assert.Equal(StartupShortcut.UserStartupFolder, StartupShortcut.FolderFor(null));
+
+        var test = StartupShortcut.FolderFor(@"C:\Temp\scratch\settings.json");
+
+        Assert.Equal(@"C:\Temp\scratch\Startup", test);
+        Assert.NotEqual(StartupShortcut.UserStartupFolder, test, StringComparer.OrdinalIgnoreCase);
+    }
 }
