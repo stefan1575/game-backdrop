@@ -10,15 +10,19 @@ namespace GameBackdrop;
 internal sealed class OpenWindowPicker : Form
 {
     private readonly GameListModel _model;
+    private readonly Func<string, bool> _offers;
     private readonly ExeIcons _icons = new(32);
     private readonly ImageList _images = new() { ColorDepth = ColorDepth.Depth32Bit };
     private readonly ListView _list;
     private readonly Label _empty;
     private readonly Button _add;
 
-    public OpenWindowPicker(GameListModel model)
+    /// <param name="offers">Which programs to show: every one, or for a test copy only those in
+    /// its scratch folder, so no real window's title or path is painted (<see cref="Core.Settings.TestCopy"/>).</param>
+    public OpenWindowPicker(GameListModel model, Func<string, bool> offers)
     {
         _model = model;
+        _offers = offers;
         Text = "Add from open windows";
         Font = SystemFonts.MessageBoxFont ?? Font;
         AutoScaleDimensions = new SizeF(96F, 96F);
@@ -91,7 +95,7 @@ internal sealed class OpenWindowPicker : Form
         _images.Images.Clear();
         foreach (var window in OpenWindows.List())
         {
-            if (_model.Games.Any(g => g.IsFor(window.ExePath))) continue;
+            if (!_offers(window.ExePath) || _model.Games.Any(g => g.IsFor(window.ExePath))) continue;
             _images.Images.Add(_icons.For(window.ExePath));
             _list.Items.Add(new ListViewItem([window.Title, window.ExePath], _images.Images.Count - 1) { Tag = window });
         }

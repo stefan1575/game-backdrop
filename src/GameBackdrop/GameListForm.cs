@@ -14,6 +14,7 @@ internal sealed class GameListForm : Form
     private const int IconColumn = 0, NameColumn = 1, EnabledColumn = 2, KeepMouseColumn = 3, ExeColumn = 4;
 
     private readonly GameListModel _model;
+    private readonly Func<string, bool> _offers;
     private readonly ExeIcons _icons = new(32);
     private readonly DataGridView _grid;
     private readonly Button _rename;
@@ -21,9 +22,11 @@ internal sealed class GameListForm : Form
     private bool _loading;
     private bool _reloadQueued;
 
-    public GameListForm(GameListModel model)
+    /// <param name="offers">Which programs "add from open windows" may show (a test copy's own only).</param>
+    public GameListForm(GameListModel model, Func<string, bool> offers)
     {
         _model = model;
+        _offers = offers;
         Text = "Game Backdrop: games";
         Icon = AppIcon.Large;
         Font = SystemFonts.MessageBoxFont ?? Font;
@@ -220,7 +223,7 @@ internal sealed class GameListForm : Form
 
     private void AddFromOpenWindows()
     {
-        using var picker = new OpenWindowPicker(_model);
+        using var picker = new OpenWindowPicker(_model, _offers);
         if (picker.ShowDialog(this) != DialogResult.OK || picker.Picked is not { } window) return;
         Add(window.ExePath, window.Title);
     }

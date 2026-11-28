@@ -64,10 +64,14 @@ pwsh -NoProfile -File tools/proof.ps1 -Pr <n> <files...>
 ```
 
 `start`, run from desktop 1, builds, switches to desktop 2 and starts a scratch copy of the app
-whose only game is a scratch TestWindow; drive them from there. `capture` never copies the
+whose only game is a scratch TestWindow, plus a second scratch TestWindow (not on the list) for
+"Add from open windows"; drive them from there. The test copy is the tray icon with the orange
+corner, its tooltip and menu starting "TEST COPY": use only that one, never the plain icon (the
+real copy). Any `--settings` copy offers only programs under its settings file's folder in "Add
+from open windows", so no real window's title or path shows. `capture` never copies the
 screen: it prints our own windows from their own pixels (`monitor` draws the game on black, as
 the backdrop shows it). `stop` quits that copy through its own quit signal (never killing it),
-closes TestWindow, switches back to desktop 1 and deletes the scratch folder; whatever it
+closes both TestWindows, switches back to desktop 1 and deletes the scratch folder; whatever it
 couldn't finish, it keeps for the next `stop`. `proof.ps1` commits the pictures to
 `pr-<n>/` on the orphan branch `evidence` (one folder per PR; its `harness/` has older
 scenarios) without touching your checkout, and prints the PR's Markdown. A game running as

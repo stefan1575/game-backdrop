@@ -12,14 +12,17 @@ copy, the real settings, the real Startup folder and the real scheduled task alo
 into a scratch folder, writes a settings file there listing only that TestWindow copy (with a
 hotkey of its own), switches to desktop 2 (Ctrl+Win+Right, confirmed against the registry's
 desktop list), starts the app with
-`--settings <scratch>\settings.json` detached and then TestWindow. A copy with its own settings
-file has its own single-instance mutex and signals, so it runs beside the real copy. Drive it
-from there; run `stop` when done. A `start` that fails part way stops what it started; a `start`
+`--settings <scratch>\settings.json` detached, then TestWindow, then a second scratch TestWindow
+(`fixture`, not on the list) for "Add from open windows". A copy with its own settings file has
+its own single-instance mutex and signals, so it runs beside the real copy. It is the tray icon
+with the orange corner, whose menu starts with "TEST COPY": use only that one, never the plain
+icon (the real copy). Its "Add from open windows" lists only programs in the scratch folder, so
+no real window's title or path shows. Drive it from there; run `stop` when done. A `start` that fails part way stops what it started; a `start`
 while a run is going is refused and leaves that run alone.
 
 `stop` asks that copy to quit through its own quit signal (it puts its game back first) and
 waits; it never kills it, since a copy that can't put its game back stays up on purpose. It
-closes TestWindow, switches back to the desktop it started from (each switch confirmed) and
+closes both TestWindows, switches back to the desktop it started from (each switch confirmed) and
 deletes the scratch folder. Whatever it couldn't finish stays in the state file, so running
 `stop` again picks up there. It warns if the run left its own scheduled task behind (turning on
 "Always run as administrator" needs a UAC prompt only Stefan can answer).
@@ -262,7 +265,7 @@ function Start-SafeRun {
     if ($here -ne $ids[0]) { throw "Run start from virtual desktop 1 ($($ids[0])); this is desktop $([array]::IndexOf($ids, $here) + 1) ($here)." }
     if (Test-Path $scratch) { Remove-Item $scratch -Recurse -Force }
     $null = New-Item -ItemType Directory $scratch
-    $state = [ordered]@{ settings = $settingsFile; startDesktop = $null; desktop = $null; app = $null; game = $null }
+    $state = [ordered]@{ settings = $settingsFile; startDesktop = $null; desktop = $null; app = $null; game = $null; fixture = $null }
     Write-State $state
 
     $dotnet = Find-Dotnet
@@ -276,6 +279,9 @@ function Start-SafeRun {
     Copy-Item (Join-Path $repo 'src/GameBackdrop/bin/Release/net10.0-windows/win-x64/publish/GameBackdrop.exe') $appExe
     Copy-Item (Join-Path $repo 'tools/TestWindow/bin/Release/net10.0-windows/win-x64') (Join-Path $scratch 'game') -Recurse
     $gameExe = Join-Path $scratch 'game\TestWindow.exe'
+    # Not on the list: a window "Add from open windows" can offer (it offers only the scratch folder's).
+    Copy-Item (Join-Path $repo 'tools/TestWindow/bin/Release/net10.0-windows/win-x64') (Join-Path $scratch 'fixture') -Recurse
+    $fixtureExe = Join-Path $scratch 'fixture\TestWindow.exe'
 
     @{ hotkey = $hotkey; games = @(@{ exePath = $gameExe; displayName = 'TestWindow'; enabled = $true; keepMouseInside = $true }) } |
         ConvertTo-Json -Depth 4 | Set-Content $settingsFile -Encoding utf8
@@ -299,8 +305,12 @@ function Start-SafeRun {
     $game = if ($gameArgs) { Start-Process $gameExe -ArgumentList $gameArgs -PassThru } else { Start-Process $gameExe -PassThru }
     $state.game = Get-StartedProcess $game
     Write-State $state
+    $fixture = Start-Process $fixtureExe -ArgumentList '--size', '640x480' -PassThru
+    $state.fixture = Get-StartedProcess $fixture
+    Write-State $state
 
-    Write-Host "safe-run: app (pid $($state.app.pid)) runs with --settings $settingsFile; TestWindow (pid $($state.game.pid)) is its only game."
+    Write-Host "safe-run: app (pid $($state.app.pid)) runs with --settings $settingsFile; TestWindow (pid $($state.game.pid)) is its only game; fixture TestWindow (pid $($state.fixture.pid)) is for Add from open windows."
+    Write-Host 'safe-run: the test copy is the tray icon with the orange corner (menu starts TEST COPY); never use the plain one.'
     Write-Host 'safe-run: TestWindow keys: W windowed, F borderless fullscreen, R next size. Stop with: safe-run.ps1 stop'
 }
 
@@ -330,13 +340,14 @@ function Stop-SafeRun {
         if (-not $unfinished) { $state.app = $null; Write-State $state }
     }
 
-    if ($state.game) {
-        $game = Get-OwnProcess $state.game
-        if ($game) {
-            $null = $game.CloseMainWindow()
-            if (-not $game.WaitForExit(5000)) { $game.Kill(); $null = $game.WaitForExit(5000) }
+    foreach ($name in 'game', 'fixture') {
+        if (-not $state.$name) { continue }
+        $window = Get-OwnProcess $state.$name
+        if ($window) {
+            $null = $window.CloseMainWindow()
+            if (-not $window.WaitForExit(5000)) { $window.Kill(); $null = $window.WaitForExit(5000) }
         }
-        $state.game = $null
+        $state.$name = $null
         Write-State $state
     }
 

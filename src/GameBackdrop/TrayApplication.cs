@@ -64,6 +64,12 @@ internal sealed class TrayApplication : ApplicationContext
         var alwaysItem = new ToolStripMenuItem("Always run as administrator");
         alwaysItem.Click += (_, _) => ToggleAlwaysAsAdministrator();
         var menu = new ContextMenuStrip();
+        // Said again at the top of its menu, where Start at logon and Quit are picked.
+        if (settingsArgument is not null)
+        {
+            _ = menu.Items.Add(new ToolStripMenuItem($"TEST COPY: {settingsArgument}") { Enabled = false });
+            _ = menu.Items.Add(new ToolStripSeparator());
+        }
         var openList = new ToolStripMenuItem("Open list", null, (_, _) => ShowList());
         openList.Font = new Font(openList.Font, FontStyle.Bold);
         menu.Items.Add(openList);
@@ -81,8 +87,9 @@ internal sealed class TrayApplication : ApplicationContext
         };
         _icon = new NotifyIcon
         {
-            Icon = AppIcon.Small,
-            Text = Elevated ? "Game Backdrop (administrator)" : "Game Backdrop",
+            // A test copy runs beside the real one: its own icon and text, so its menu is never mistaken for the real one's.
+            Icon = settingsArgument is null ? AppIcon.Small : AppIcon.TestCopySmall,
+            Text = TestCopy.TrayText(settingsArgument, Elevated),
             ContextMenuStrip = menu,
             Visible = true,
         };
@@ -147,7 +154,7 @@ internal sealed class TrayApplication : ApplicationContext
     {
         if (_list is null || _list.IsDisposed)
         {
-            _list = new GameListForm(_games);
+            _list = new GameListForm(_games, exe => TestCopy.Offers(_settingsArgument, exe));
             _list.FormClosed += (_, _) => _list = null;
         }
         _list.Show();
