@@ -10,7 +10,8 @@
 
   <!-- Compiler warnings (CS*, nullable included) fail the build, as TreatWarningsAsErrors did
        before analyzer and style findings moved to the baseline. Read from the SARIF so an
-       up-to-date build that skipped the compiler still fails on them. -->
+       up-to-date build that skipped the compiler still fails on them. Not in the StrictDocs pass,
+       which only exists to run IDE0005 (Directory.Build.props). -->
   <UsingTask TaskName="StrictCompilerWarnings" TaskFactory="RoslynCodeTaskFactory"
              AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
@@ -40,7 +41,7 @@
   </UsingTask>
 
   <Target Name="StrictCompilerWarnings" AfterTargets="CoreCompile"
-          Condition="'$(DesignTimeBuild)' != 'true' and Exists('$(StrictSarif)')">
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(StrictDocs)' != 'true' and Exists('$(StrictSarif)')">
     <StrictCompilerWarnings Sarif="$(StrictSarif)" />
   </Target>
 

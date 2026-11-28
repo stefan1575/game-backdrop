@@ -23,48 +23,63 @@ if (-not $hasSdk) {
     $env:PATH = "$scoopSdk$([IO.Path]::PathSeparator)$env:PATH"
 }
 
-# 1. Build. Compiler warnings, a banned API in Core and a reference pointing the wrong way fail
-#    here; every compile also writes its findings to obj/.../strict.sarif.
-$start = [DateTime]::UtcNow
-dotnet build (Join-Path $root 'GameBackdrop.slnx') -c Release --no-incremental -nologo -v q
-if ($LASTEXITCODE -ne 0) {
-    Write-Host 'strict: the build failed (above).' -ForegroundColor Red
-    exit 1
-}
-
-# 2. Findings: every analyzer and style warning the build reported, by project and rule.
-$findings = [System.Collections.Generic.List[object]]::new()
-$sarifs = Get-ChildItem $root -Recurse -File -Filter strict.sarif |
-    Where-Object { $_.FullName -match '[\\/]obj[\\/]Release[\\/]' -and $_.LastWriteTimeUtc -ge $start }
-foreach ($sarif in $sarifs) {
-    $projectDir = $sarif.FullName -replace '[\\/]obj[\\/].*$', ''
-    $project = (Get-ChildItem $projectDir -Filter *.csproj | Select-Object -First 1).BaseName
-    $log = Get-Content $sarif.FullName -Raw | ConvertFrom-Json
-    foreach ($result in $log.runs.results) {
-        # Notes are info-level suggestions; a suppressed result is a tool's own documented
-        # suppressor (xUnit's), since a source suppression is counted by the scan below.
-        if ($result.level -notin 'warning', 'error') { continue }
-        if ($result.PSObject.Properties['suppressions'] -and $result.suppressions) { continue }
-        $where = '(project)'
-        $location = $result.locations | Select-Object -First 1
-        if ($location) {
-            $uri = [Uri] $location.physicalLocation.artifactLocation.uri
-            $file = [IO.Path]::GetRelativePath($root, $uri.LocalPath) -replace '\\', '/'
-            $where = "${file}:$($location.physicalLocation.region.startLine)"
-        }
-        $findings.Add([pscustomobject] @{ Project = $project; Rule = $result.ruleId; Where = $where })
-    }
-}
-# Every project in the solution must have just written its SARIF, or its findings would go
-# uncounted.
 $projects = ([xml] (Get-Content (Join-Path $root 'GameBackdrop.slnx') -Raw)).SelectNodes('//Project') |
     ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_.Path) }
-$reported = $sarifs | ForEach-Object { (Get-ChildItem ($_.FullName -replace '[\\/]obj[\\/].*$', '') -Filter *.csproj | Select-Object -First 1).BaseName }
-$silent = $projects | Where-Object { $_ -notin $reported }
-if ($silent) {
-    Write-Host "strict: the build wrote no SARIF for $($silent -join ', ')." -ForegroundColor Red
-    exit 1
+$findings = [System.Collections.Generic.List[object]]::new()
+
+# Builds the solution in Release, then adds the analyzer and style warnings its compiles wrote
+# to obj/<Folder>/.../strict.sarif to $findings, by project and rule. -Rules keeps only those
+# rules; -Skip drops those.
+function Add-BuildFindings([string] $Folder, [string[]] $BuildArgs, [string[]] $Rules, [string[]] $Skip) {
+    $start = [DateTime]::UtcNow
+    dotnet build (Join-Path $root 'GameBackdrop.slnx') -c Release --no-incremental -nologo -v q @BuildArgs
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "strict: the $Folder build failed (above)." -ForegroundColor Red
+        exit 1
+    }
+    $sarifs = Get-ChildItem $root -Recurse -File -Filter strict.sarif |
+        Where-Object { $_.FullName -match "[\\/]obj[\\/]$Folder[\\/]" -and $_.LastWriteTimeUtc -ge $start }
+    $reported = @()
+    foreach ($sarif in $sarifs) {
+        $projectDir = $sarif.FullName -replace '[\\/]obj[\\/].*$', ''
+        $project = (Get-ChildItem $projectDir -Filter *.csproj | Select-Object -First 1).BaseName
+        $reported += $project
+        $log = Get-Content $sarif.FullName -Raw | ConvertFrom-Json
+        foreach ($result in $log.runs.results) {
+            # Notes are info-level suggestions; a suppressed result is a tool's own documented
+            # suppressor (xUnit's), since a source suppression is counted by the scan below.
+            if ($result.level -notin 'warning', 'error') { continue }
+            if ($result.PSObject.Properties['suppressions'] -and $result.suppressions) { continue }
+            if ($Rules -and $result.ruleId -notin $Rules) { continue }
+            if ($result.ruleId -in $Skip) { continue }
+            $where = '(project)'
+            $location = $result.locations | Select-Object -First 1
+            if ($location) {
+                $uri = [Uri] $location.physicalLocation.artifactLocation.uri
+                $file = [IO.Path]::GetRelativePath($root, $uri.LocalPath) -replace '\\', '/'
+                $where = "${file}:$($location.physicalLocation.region.startLine)"
+            }
+            $findings.Add([pscustomobject] @{ Project = $project; Rule = $result.ruleId; Where = $where })
+        }
+    }
+    # Every project in the solution must have just written its SARIF, or its findings would go
+    # uncounted.
+    $silent = $projects | Where-Object { $_ -notin $reported }
+    if ($silent) {
+        Write-Host "strict: the $Folder build wrote no SARIF for $($silent -join ', ')." -ForegroundColor Red
+        exit 1
+    }
 }
+
+# 1. Build. Compiler warnings, a banned API in Core and a reference pointing the wrong way fail
+#    here. Every analyzer and style rule but IDE0005 reports here: the compiler only runs IDE0005
+#    with documentation comments on, and says so per project (EnableGenerateDocumentationFile),
+#    so that rule comes from step 2 instead.
+Add-BuildFindings Release -Skip EnableGenerateDocumentationFile
+
+# 2. IDE0005, unnecessary usings, from a pass with documentation comments on, into bin/ and
+#    obj/StrictDocs (Directory.Build.props). Its doc-comment warnings (CS1591...) aren't gated.
+Add-BuildFindings StrictDocs -BuildArgs '-p:StrictDocs=true' -Rules IDE0005
 
 # 3. Suppressions: pragmas, [SuppressMessage], NoWarn, lowered severities, null-forgiving `!`...
 $scan = dotnet (Join-Path $root 'strict/Scan/bin/Release/net10.0/Scan.dll') $root

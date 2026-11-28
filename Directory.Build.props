@@ -21,4 +21,14 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
+
+  <!-- IDE0005 (unnecessary using) only runs when the compiler processes documentation comments.
+       strict/check.ps1 builds a second time with -p:StrictDocs=true, into bin/StrictDocs and
+       obj/StrictDocs so the real outputs stay as they are, and takes only IDE0005 from that pass;
+       its CS1591 and other doc-comment warnings aren't gated (Directory.Build.targets). -->
+  <PropertyGroup Condition="'$(StrictDocs)' == 'true'">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <OutputPath>bin\StrictDocs\</OutputPath>
+    <IntermediateOutputPath>obj\StrictDocs\</IntermediateOutputPath>
+  </PropertyGroup>
 </Project>

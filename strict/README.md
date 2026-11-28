@@ -9,6 +9,10 @@
 - **Compiler warnings fail the build** (CS*, nullable included): the `StrictCompilerWarnings`
   target in `Directory.Build.targets` reads each compile's SARIF. Analyzer and style warnings
   don't fail the build; the baseline gates them.
+- **IDE0005** (unnecessary `using`) only runs when the compiler processes documentation comments,
+  so `check.ps1` builds a second time with `-p:StrictDocs=true` (into `bin/StrictDocs`,
+  `obj/StrictDocs`) and takes only IDE0005 from it; that pass's CS1591 and other doc-comment
+  warnings aren't gated.
 - **Baseline.** `baseline.json` counts today's findings by project and rule, not by file, so
   renaming a file never fails it. (Moving one to another folder can: IDE0130 wants the namespace
   to follow the folder.) `check.ps1` fails, listing project, rule and every file:line of that
