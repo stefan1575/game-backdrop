@@ -11,6 +11,18 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $baselinePath = Join-Path $PSScriptRoot 'baseline.json'
 
+# A `dotnet` with no SDKs can come first on PATH (C:\Program Files\dotnet on this PC); use
+# Scoop's SDK then, as AGENTS.md describes.
+$hasSdk = (Get-Command dotnet -ErrorAction SilentlyContinue) -and (dotnet --list-sdks 2>$null)
+if (-not $hasSdk) {
+    $scoopSdk = Join-Path $env:USERPROFILE 'scoop/apps/dotnet-sdk/current'
+    if (-not (Test-Path (Join-Path $scoopSdk 'dotnet.exe'))) {
+        Write-Host 'strict: no .NET SDK found on PATH or in Scoop (dotnet-sdk).' -ForegroundColor Red
+        exit 1
+    }
+    $env:PATH = "$scoopSdk$([IO.Path]::PathSeparator)$env:PATH"
+}
+
 # 1. Build. Compiler warnings, a banned API in Core and a reference pointing the wrong way fail
 #    here; every compile also writes its findings to obj/.../strict.sarif.
 $start = [DateTime]::UtcNow
