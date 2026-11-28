@@ -9,6 +9,9 @@
     <!-- Symbols inside each assembly, so the published app is one .exe and its crash dialog
          still has line numbers. -->
     <DebugType>embedded</DebugType>
+    <!-- Each project commits its packages.lock.json; the one check (check.mjs) restores with
+         locked mode, so no package changes version unnoticed. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <!-- Strict rules (see strict/README.md): every .NET analyzer and every IDE style rule runs as a
