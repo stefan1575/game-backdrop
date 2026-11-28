@@ -1,3 +1,4 @@
+using GameBackdrop.Core.Games;
 using GameBackdrop.Core.Settings;
 using GameBackdrop.Windows;
 
@@ -5,7 +6,8 @@ namespace GameBackdrop;
 
 /// <summary>
 /// Pick a game from the windows open now: each with its icon, title and exe. Programs already on
-/// the list aren't offered.
+/// the list aren't offered, nor (in a test copy) programs outside its folder: their titles, paths
+/// and icons aren't read into the dialog.
 /// </summary>
 internal sealed class OpenWindowPicker : Form
 {
@@ -46,7 +48,9 @@ internal sealed class OpenWindowPicker : Form
         _empty = new Label
         {
             Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Visible = false,
-            Text = "No other windows are open that aren't on the list already.\nStart the game, then press Refresh.",
+            Text = model.Scope.Folder is null
+                ? "No other windows are open that aren't on the list already.\nStart the game, then press Refresh."
+                : ProgramScope.NothingOpenMessage,
         };
 
         _add = new Button { Text = "Add", AutoSize = true, Enabled = false };
@@ -91,7 +95,7 @@ internal sealed class OpenWindowPicker : Form
         _images.Images.Clear();
         foreach (var window in OpenWindows.List())
         {
-            if (_model.Games.Any(g => g.IsFor(window.ExePath))) continue;
+            if (!_model.Offers(window.ExePath)) continue;
             _images.Images.Add(_icons.For(window.ExePath));
             _list.Items.Add(new ListViewItem([window.Title, window.ExePath], _images.Images.Count - 1) { Tag = window });
         }

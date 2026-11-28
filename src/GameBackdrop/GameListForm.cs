@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using GameBackdrop.Core.Games;
 using GameBackdrop.Core.Settings;
 
 namespace GameBackdrop;
@@ -7,7 +8,8 @@ namespace GameBackdrop;
 /// The game list window: each game with its icon and name, its two switches, and the buttons to
 /// add (by browsing to an exe or from the windows open now), rename and remove. Every change goes
 /// through the <see cref="GameListModel"/>, which saves it at once; the grid is then redrawn from
-/// the model, so it always shows what the file holds.
+/// the model, so it always shows what the file holds. In a test copy, a game outside its folder
+/// shows <see cref="ProgramScope.OutsideRowText"/> and the generic icon, not its name, path or own icon.
 /// </summary>
 internal sealed class GameListForm : Form
 {
@@ -15,6 +17,8 @@ internal sealed class GameListForm : Form
 
     private readonly GameListModel _model;
     private readonly ExeIcons _icons = new(32);
+    // A test copy's Browse: refilled from its folder each time it's shown.
+    private readonly ContextMenuStrip _testFolderPrograms = new();
     private readonly DataGridView _grid;
     private readonly Button _rename;
     private readonly Button _remove;
@@ -78,7 +82,7 @@ internal sealed class GameListForm : Form
         };
 
         var addExe = new Button { Text = "Add program…", AutoSize = true };
-        addExe.Click += (_, _) => AddByBrowsing();
+        addExe.Click += (_, _) => AddByBrowsing(addExe);
         var addOpen = new Button { Text = "Add from open windows…", AutoSize = true };
         addOpen.Click += (_, _) => AddFromOpenWindows();
         _rename = new Button { Text = "Rename", AutoSize = true };
@@ -112,6 +116,7 @@ internal sealed class GameListForm : Form
         {
             _model.Changed -= QueueReload;
             _icons.Dispose();
+            _testFolderPrograms.Dispose();
         }
         base.Dispose(disposing);
     }
@@ -139,8 +144,12 @@ internal sealed class GameListForm : Form
             _grid.Rows.Clear();
             foreach (var game in _model.Games)
             {
-                var row = _grid.Rows.Add(_icons.For(game.ExePath), game.Name, game.Enabled, game.KeepMouseInside, game.ExePath);
+                var inScope = _model.Scope.Allows(game.ExePath);
+                var row = _grid.Rows.Add(inScope ? _icons.For(game.ExePath) : _icons.Generic,
+                    _model.NameText(game), game.Enabled, game.KeepMouseInside, _model.ProgramText(game));
                 _grid.Rows[row].Tag = game.ExePath;
+                // Its name isn't shown, so it can't be edited either.
+                _grid.Rows[row].Cells[NameColumn].ReadOnly = !inScope;
             }
             Select(selected, column);
         }
@@ -199,14 +208,20 @@ internal sealed class GameListForm : Form
     private void RemoveSelected()
     {
         if (SelectedExe() is not { } exe) return;
-        var name = _model.Games.FirstOrDefault(g => g.IsFor(exe))?.Name ?? exe;
-        var answer = MessageBox.Show(this, $"Remove {name} from the list?\n\nIf it's running with a backdrop, it's put back as it was.",
+        var answer = MessageBox.Show(this, _model.RemoveQuestion(exe),
             "Game Backdrop", MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
         if (answer == DialogResult.OK) Save(() => _model.Remove(exe));
     }
 
-    private void AddByBrowsing()
+    private void AddByBrowsing(Control button)
     {
+        // A test copy offers its own folder's programs in a menu: Windows' file dialog could reach,
+        // and rename or move, real files before the scope check ever saw the pick.
+        if (_model.Scope.Folder is not null)
+        {
+            ShowTestFolderPrograms(button);
+            return;
+        }
         using var dialog = new OpenFileDialog
         {
             Title = "Add a game",
@@ -216,6 +231,22 @@ internal sealed class GameListForm : Form
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         Add(dialog.FileName, DescriptionOf(dialog.FileName));
+    }
+
+    /// <summary>A test copy's Browse: a menu under the button of the programs in its folder, by their path there.</summary>
+    private void ShowTestFolderPrograms(Control button)
+    {
+        var programs = _model.Scope.ProgramsInFolder();
+        if (programs.Count == 0)
+        {
+            _ = MessageBox.Show(this, ProgramScope.NoProgramsMessage, "Game Backdrop", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        var items = _testFolderPrograms.Items;
+        while (items.Count > 0) items[0].Dispose();
+        foreach (var exe in programs)
+            _ = items.Add(_model.Scope.ShownPath(exe), null, (_, _) => Add(exe, DescriptionOf(exe)));
+        _testFolderPrograms.Show(button, new Point(0, button.Height));
     }
 
     private void AddFromOpenWindows()
@@ -234,6 +265,9 @@ internal sealed class GameListForm : Form
             case AddResult.AlreadyListed:
                 MessageBox.Show(this, $"{exePath}\n\nis already on the list.", "Game Backdrop", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 break;
+            case AddResult.OutsideScope:
+                _ = MessageBox.Show(this, ProgramScope.RefusedMessage, "Game Backdrop", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             case AddResult.NotAFullPath:
                 MessageBox.Show(this, $"{exePath}\n\nisn't a full path to a program.", "Game Backdrop", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;

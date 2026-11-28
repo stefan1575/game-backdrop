@@ -19,6 +19,14 @@ public sealed class StartupShortcut(string folder, string exePath, string argume
     /// <summary>The signed-in user's Startup folder (<c>shell:startup</c>).</summary>
     public static string UserStartupFolder => Environment.GetFolderPath(Environment.SpecialFolder.Startup);
 
+    /// <summary>
+    /// Where a run keeps its shortcut: the user's Startup folder, or for a run with its own
+    /// <c>--settings</c> file (a full path) a <c>Startup</c> folder beside that file, never the real one.
+    /// </summary>
+    public static string FolderFor(string? customSettings) =>
+        customSettings is null ? UserStartupFolder
+        : Path.Combine(Path.GetDirectoryName(customSettings) ?? throw new ArgumentException("A settings file needs a folder.", nameof(customSettings)), "Startup");
+
     public string FilePath { get; } = Path.Combine(folder, FileName);
 
     public bool Exists => File.Exists(FilePath);

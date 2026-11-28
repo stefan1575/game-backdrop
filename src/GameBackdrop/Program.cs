@@ -67,7 +67,7 @@ internal static class Program
         var exe = Environment.ProcessPath ?? Application.ExecutablePath;
         if (args.Contains(UninstallFlag))
         {
-            var startupFolder = ValueOf(args, StartupFolderFlag) ?? StartupFolderFor(customSettings);
+            var startupFolder = ValueOf(args, StartupFolderFlag) ?? StartupShortcut.FolderFor(customSettings);
             var taskName = ValueOf(args, TaskNameFlag) ?? ScheduledTask.NameFor(customSettings);
             var uninstall = new Uninstall(RunningCopy.For(UninstallSlice, customSettings),
                 new StartupShortcut(startupFolder, exe, ""), new ScheduledTask(ScheduledTask.Folder, taskName, exe, ""));
@@ -166,10 +166,7 @@ internal static class Program
     }
 
     private static StartupShortcut StartupShortcutFor(string exe, string? customSettings) =>
-        new(StartupFolderFor(customSettings), exe, customSettings is null ? "" : $"--settings \"{customSettings}\"");
-
-    private static string StartupFolderFor(string? customSettings) =>
-        customSettings is null ? StartupShortcut.UserStartupFolder : Path.Combine(Path.GetDirectoryName(customSettings)!, "Startup");
+        new(StartupShortcut.FolderFor(customSettings), exe, customSettings is null ? "" : $"--settings \"{customSettings}\"");
 
     private static string? ValueOf(string[] args, string flag)
     {
