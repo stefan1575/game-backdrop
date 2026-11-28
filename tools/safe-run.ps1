@@ -29,7 +29,10 @@ waits; it never kills it, since a copy that can't put its game back stays up on 
 closes both TestWindows, switches back to the desktop it started from (each switch confirmed) and
 deletes the scratch folder. Whatever it couldn't finish stays in the state file, so running
 `stop` again picks up there. It warns if the run left its own scheduled task behind (turning on
-"Always run as administrator" needs a UAC prompt only Stefan can answer).
+"Always run as administrator" needs a UAC prompt only Stefan can answer). That handover replaces
+the test copy with an elevated one from the same scratch exe; `stop` and `capture` follow it. A
+normal shell can't signal an elevated copy, so `stop` then keeps the run (scratch folder
+included) and asks for a rerun from an administrator PowerShell.
 
 A saved process is used (signalled, closed or captured) only while its path and start time still
 match the one this run started, so a reused process id never reaches another program.
@@ -84,6 +87,29 @@ namespace SafeRun
         [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
         [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern uint GetLongPathName(string shortPath, System.Text.StringBuilder longPath, uint size);
+        [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr process, uint flags, System.Text.StringBuilder name, ref uint size);
+        [DllImport("kernel32.dll")] private static extern bool GetProcessTimes(IntPtr process, out long created, out long exited, out long kernel, out long user);
+
+        /// <summary>
+        /// A process's exe path and start time (UTC ticks), or null if it's gone. Limited query
+        /// access only, which a normal shell has even on a copy running as administrator.
+        /// </summary>
+        public static object[] Identity(int pid)
+        {
+            var h = OpenProcess(0x1000, false, (uint)pid); // PROCESS_QUERY_LIMITED_INFORMATION
+            if (h == IntPtr.Zero) return null;
+            try
+            {
+                var name = new System.Text.StringBuilder(32768);
+                var size = (uint)name.Capacity;
+                long created, exited, kernel, user;
+                if (!QueryFullProcessImageName(h, 0, name, ref size) || !GetProcessTimes(h, out created, out exited, out kernel, out user)) return null;
+                return new object[] { name.ToString(), DateTime.FromFileTimeUtc(created).Ticks };
+            }
+            finally { CloseHandle(h); }
+        }
 
         /// <summary>The path with any 8.3 short names spelled out, as a process's exe path is.</summary>
         public static string LongPath(string path)
@@ -230,17 +256,48 @@ function Restore-Desktop([string]$id) {
 # The process this run started, only while its path and start time still match: a reused id is someone else's.
 function Get-OwnProcess($saved) {
     if (-not $saved) { return $null }
-    $p = Get-Process -Id $saved.pid -ErrorAction SilentlyContinue
-    if (-not $p) { return $null }
-    try { $same = $p.Path -eq $saved.path -and $p.StartTime.ToUniversalTime().Ticks -eq [long]$saved.started }
-    catch { return $null }
-    if ($same) { $p } else { $null }
+    $id = [SafeRun.Native]::Identity([int]$saved.pid)
+    if (-not $id -or $id[0] -ne $saved.path -or [long]$id[1] -ne [long]$saved.started) { return $null }
+    Get-Process -Id $saved.pid -ErrorAction SilentlyContinue
 }
 
 function Get-StartedProcess([Diagnostics.Process]$p) {
+    $id = [SafeRun.Native]::Identity($p.Id)
     $p.Refresh()
-    if ($p.HasExited) { throw "$($p.StartInfo.FileName) exited at once (code $($p.ExitCode))." }
-    [ordered]@{ pid = $p.Id; path = $p.Path; started = $p.StartTime.ToUniversalTime().Ticks }
+    if (-not $id -or $p.HasExited) { throw "$($p.StartInfo.FileName) exited at once." }
+    [ordered]@{ pid = $p.Id; path = $id[0]; started = [long]$id[1] }
+}
+
+# The test copy that runs now. "Always run as administrator" hands over to an elevated copy of the
+# same scratch exe with the same settings, and the one this run started exits. A copy started no
+# earlier from the very exe this run made (no other program has it) is that one: the saved entry
+# moves to it, path and start time and all, so stop and capture follow the handover.
+function Resolve-App($state) {
+    if (-not $state.app) { return $null }
+    if ($p = Get-OwnProcess $state.app) { return $p }
+    $name = [IO.Path]::GetFileNameWithoutExtension($state.app.path)
+    $next = Get-Process -Name $name -ErrorAction SilentlyContinue | ForEach-Object {
+        $id = [SafeRun.Native]::Identity($_.Id)
+        if ($id -and $id[0] -eq $state.app.path -and [long]$id[1] -ge [long]$state.app.started) {
+            [pscustomobject]@{ process = $_; saved = [ordered]@{ pid = $_.Id; path = $id[0]; started = [long]$id[1] } }
+        }
+    } | Sort-Object { $_.saved.started } | Select-Object -First 1
+    if (-not $next) { return $null }
+    Write-Host "safe-run: the test copy is now pid $($next.saved.pid) (it handed over, as Always run as administrator does)."
+    $state.app = $next.saved
+    Write-State $state
+    $next.process
+}
+
+# Whether a copy with this run's quit signal is still up, seen or not: the signal lasts as long as it does.
+function Test-QuitEvent([string]$settings) {
+    $quit = $null
+    try {
+        if (-not [Threading.EventWaitHandle]::TryOpenExisting((Get-QuitEventName $settings), [ref]$quit)) { return $false }
+        $quit.Dispose()
+        $true
+    }
+    catch [UnauthorizedAccessException] { $true }
 }
 
 # The app's names for a settings scope: SingleInstance.QuitEventNameFor and ScheduledTask.NameFor.
@@ -343,22 +400,39 @@ function Stop-SafeRun {
     # What's left goes back into the state file, so running stop again picks up there.
     $unfinished = @()
 
-    if ($state.app) {
-        $app = Get-OwnProcess $state.app
-        if ($app) {
-            # Its own quit signal: it puts its game back, then exits. Never the real copy's.
-            $quit = $null
+    # The entry is cleared only once no copy for this run is up, so the scratch folder (its exe) and
+    # the entry outlive it, and a retry can still find it.
+    $elevate = 'It runs as administrator (after Always run as administrator): run stop again from an administrator PowerShell, which can signal it.'
+    # A few rounds: a copy can hand over to an elevated one while it's being asked to quit.
+    for ($round = 0; $state.app -and -not $unfinished -and $round -lt 3; $round++) {
+        $app = Resolve-App $state
+        if (-not $app) {
+            # Gone, unless its quit signal is still up: then a copy this shell can't see runs on.
+            if (Test-QuitEvent $state.settings) { $unfinished += "The test copy is still running, but this shell can't see it. $elevate" }
+            else { $state.app = $null; Write-State $state }
+            break
+        }
+        # Its own quit signal: it puts its game back, then exits. Never the real copy's.
+        $quit = $null
+        try {
             if ([Threading.EventWaitHandle]::TryOpenExisting((Get-QuitEventName $state.settings), [ref]$quit)) {
                 $null = $quit.Set()
                 $quit.Dispose()
             }
-            # Never killed: a copy that can't put its game back stays up on purpose.
-            if (-not $app.WaitForExit(30000)) {
-                $unfinished += "The test copy (pid $($app.Id)) hasn't quit after 30 s; it stays up when it can't put its game back. See its tray notice, then run stop again."
-            }
         }
-        if (-not $unfinished) { $state.app = $null; Write-State $state }
+        catch [UnauthorizedAccessException] {
+            $unfinished += "The test copy (pid $($app.Id)) can't be asked to quit from this shell. $elevate"
+            break
+        }
+        # Never killed: a copy that can't put its game back stays up on purpose.
+        try { $gone = $app.WaitForExit(30000) }
+        catch { $unfinished += "Can't wait for the test copy (pid $($app.Id)): $($_.Exception.Message) $elevate"; break }
+        if (-not $gone) {
+            $unfinished += "The test copy (pid $($app.Id)) hasn't quit after 30 s; it stays up when it can't put its game back. See its tray notice, then run stop again."
+        }
+        # Gone: the next round looks for a copy it handed over to, and clears the entry if there's none.
     }
+    if ($state.app -and -not $unfinished) { $unfinished += 'The test copy kept handing over; run stop again.' }
 
     foreach ($name in 'game', 'fixture') {
         if (-not $state.$name) { continue }
@@ -410,7 +484,7 @@ function Save-Capture {
     if (-not $Out) { throw 'capture needs -Out <file.png>.' }
     $out = [IO.Path]::GetFullPath($Out)
     $gameProcess = Get-OwnProcess $state.game
-    $appProcess = Get-OwnProcess $state.app
+    $appProcess = Resolve-App $state
     $game = if ($gameProcess) { @([SafeRun.Native]::WindowsOf([uint32[]]@($gameProcess.Id)) | Sort-Object { $r = [SafeRun.Native]::RectOf($_); -($r[2] * $r[3]) }) } else { @() }
     switch ($Of) {
         'game' {

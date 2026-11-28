@@ -75,7 +75,9 @@ be used in the ordinary way. `capture` never copies the screen: it prints our ow
 their own pixels (`monitor` draws the game on black, as the backdrop shows it). `stop` quits the
 test copy through its own quit signal (never killing it), closes only the processes it started,
 switches back to desktop 1 and deletes the scratch folder; what it couldn't finish it keeps for
-the next `stop`. `proof.ps1` commits the pictures to `pr-<n>/` on the orphan branch `evidence`
+the next `stop`. After **Always run as administrator** hands over to an elevated test copy,
+`stop` and `capture` follow that copy, but only an administrator PowerShell can make it quit, so
+run that `stop` from one. `proof.ps1` commits the pictures to `pr-<n>/` on the orphan branch `evidence`
 without touching your checkout, pushes, and prints the PR's Markdown
 (`https://github.com/stefan1575/game-backdrop/blob/<commit>/pr-<n>/<file>?raw=true`).
 
