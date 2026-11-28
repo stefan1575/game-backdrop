@@ -91,6 +91,26 @@ public sealed class GameListModel
         return Scope.Allows(game.ExePath) ? game.ExePath : ProgramScope.OutsideRowText;
     }
 
+    /// <summary>
+    /// What the list window shows in a game's Name column: its name, or for one outside
+    /// <see cref="Scope"/> <see cref="ProgramScope.OutsideRowText"/>. Its saved name can be a
+    /// window title from elsewhere, and even its exe's name says what it is.
+    /// </summary>
+    public string NameText(GameEntry game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        return Scope.Allows(game.ExePath) ? game.Name : ProgramScope.OutsideRowText;
+    }
+
+    /// <summary>The question the list window asks before it removes the game for <paramref name="exePath"/>; it names the game only if it's in <see cref="Scope"/>.</summary>
+    public string RemoveQuestion(string exePath)
+    {
+        var name = Scope.Allows(exePath)
+            ? _settings.Games.FirstOrDefault(g => g.IsFor(exePath))?.Name ?? exePath
+            : "this program, which is outside the test folder,";
+        return $"Remove {name} from the list?\n\nIf it's running with a backdrop, it's put back as it was.";
+    }
+
     /// <summary>Add a game, switched on and keeping the mouse inside. A program outside <see cref="Scope"/> isn't added.</summary>
     public AddResult Add(string exePath, string? displayName)
     {

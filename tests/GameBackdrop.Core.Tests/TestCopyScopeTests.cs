@@ -127,6 +127,31 @@ public sealed class TestCopyScopeTests : IDisposable
     }
 
     [Fact]
+    public void ARowOutsideTheFolderShowsNoNameAndItsRemoveQuestionNamesNothing()
+    {
+        // Add from open windows saves the window's title, which can hold a path.
+        const string Title = @"report.docx - C:\Users\someone\Documents";
+        var store = new SettingsStore(SettingsFile);
+        store.Save(new AppSettings
+        {
+            Games = [new GameEntry { ExePath = Dota, DisplayName = Title }, new GameEntry { ExePath = Scratch, DisplayName = "Scratch" }],
+        });
+        var list = GameListModel.Load(store, TestCopy.ScopeOf(TestCopy.For(SettingsFile)));
+
+        Assert.Equal("outside the test folder", list.NameText(list.Games[0]));
+        Assert.Equal("Scratch", list.NameText(list.Games[1]));
+        var question = list.RemoveQuestion(Dota);
+        Assert.DoesNotContain("Documents", question, StringComparison.Ordinal);
+        Assert.DoesNotContain("dota", question, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("outside the test folder", question, StringComparison.Ordinal);
+        Assert.Contains("Scratch", list.RemoveQuestion(Scratch), StringComparison.Ordinal);
+
+        var real = GameListModel.Load(store);
+        Assert.Equal(Title, real.NameText(real.Games[0]));
+        Assert.Contains(Title, real.RemoveQuestion(Dota), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ATestCopysListChangesWriteOnlyItsOwnSettingsFile()
     {
         var list = List(true);

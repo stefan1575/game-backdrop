@@ -9,11 +9,14 @@ namespace GameBackdrop;
 /// add (by browsing to an exe or from the windows open now), rename and remove. Every change goes
 /// through the <see cref="GameListModel"/>, which saves it at once; the grid is then redrawn from
 /// the model, so it always shows what the file holds. In a test copy, a game outside its folder
-/// shows <see cref="ProgramScope.OutsideRowText"/> and the generic icon, not its path or own icon.
+/// shows <see cref="ProgramScope.OutsideRowText"/> and the generic icon, not its name, path or own icon.
 /// </summary>
 internal sealed class GameListForm : Form
 {
     private const int IconColumn = 0, NameColumn = 1, EnabledColumn = 2, KeepMouseColumn = 3, ExeColumn = 4;
+
+    /// <summary>The id a test copy's Browse dialog keeps its state under, so the real copy's isn't changed.</summary>
+    private static readonly Guid TestCopyDialogId = new("6f1d2c3e-8b4a-4e57-9c1f-2a7d5e0b9c41");
 
     private readonly GameListModel _model;
     private readonly ExeIcons _icons = new(32);
@@ -143,8 +146,10 @@ internal sealed class GameListForm : Form
             {
                 var inScope = _model.Scope.Allows(game.ExePath);
                 var row = _grid.Rows.Add(inScope ? _icons.For(game.ExePath) : _icons.Generic,
-                    game.Name, game.Enabled, game.KeepMouseInside, _model.ProgramText(game));
+                    _model.NameText(game), game.Enabled, game.KeepMouseInside, _model.ProgramText(game));
                 _grid.Rows[row].Tag = game.ExePath;
+                // Its name isn't shown, so it can't be edited either.
+                _grid.Rows[row].Cells[NameColumn].ReadOnly = !inScope;
             }
             Select(selected, column);
         }
@@ -203,8 +208,7 @@ internal sealed class GameListForm : Form
     private void RemoveSelected()
     {
         if (SelectedExe() is not { } exe) return;
-        var name = _model.Games.FirstOrDefault(g => g.IsFor(exe))?.Name ?? exe;
-        var answer = MessageBox.Show(this, $"Remove {name} from the list?\n\nIf it's running with a backdrop, it's put back as it was.",
+        var answer = MessageBox.Show(this, _model.RemoveQuestion(exe),
             "Game Backdrop", MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
         if (answer == DialogResult.OK) Save(() => _model.Remove(exe));
     }
@@ -218,8 +222,13 @@ internal sealed class GameListForm : Form
             CheckFileExists = true,
             DereferenceLinks = true,
         };
-        // A test copy starts in its own folder, the only one it takes programs from.
-        if (_model.Scope.Folder is { } folder) dialog.InitialDirectory = folder;
+        // A test copy starts in its own folder, the only one it takes programs from, and keeps its
+        // dialog state (last folder and such) under its own id, apart from the real copy's.
+        if (_model.Scope.Folder is { } folder)
+        {
+            dialog.InitialDirectory = folder;
+            dialog.ClientGuid = TestCopyDialogId;
+        }
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         var exe = dialog.FileName;
         Add(exe, _model.Scope.Allows(exe) ? DescriptionOf(exe) : null);
