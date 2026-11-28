@@ -39,10 +39,12 @@ internal sealed class TrayApplication : ApplicationContext
 
     /// <param name="settingsArgument">The <c>--settings</c> path the app was started with, if
     /// any, so the elevated copy uses the same file.</param>
+    /// <param name="testCopy">Set for a copy with its own <c>--settings</c> file: its icon,
+    /// tooltip and menu say it's a test copy.</param>
     /// <param name="setUpTask">This is the elevated copy that a copy turning on "Always run as
     /// administrator" started: set the task up.</param>
     public TrayApplication(SettingsStore settings, StartAtLogon startAtLogon, AlwaysAsAdministrator always,
-        string? settingsArgument, bool setUpTask)
+        string? settingsArgument, TestCopy? testCopy, bool setUpTask)
     {
         _settingsArgument = settingsArgument;
         // The window system posts its events here; Application.Run would install it too, but
@@ -64,6 +66,12 @@ internal sealed class TrayApplication : ApplicationContext
         var alwaysItem = new ToolStripMenuItem("Always run as administrator");
         alwaysItem.Click += (_, _) => ToggleAlwaysAsAdministrator();
         var menu = new ContextMenuStrip();
+        // Said again at the top of its menu, where Start at logon and Quit are picked.
+        if (testCopy is not null)
+        {
+            _ = menu.Items.Add(new ToolStripMenuItem(testCopy.MenuLabel) { Enabled = false });
+            _ = menu.Items.Add(new ToolStripSeparator());
+        }
         var openList = new ToolStripMenuItem("Open list", null, (_, _) => ShowList());
         openList.Font = new Font(openList.Font, FontStyle.Bold);
         menu.Items.Add(openList);
@@ -81,8 +89,9 @@ internal sealed class TrayApplication : ApplicationContext
         };
         _icon = new NotifyIcon
         {
-            Icon = AppIcon.Small,
-            Text = Elevated ? "Game Backdrop (administrator)" : "Game Backdrop",
+            // A test copy runs beside the real one: its own icon and text, so it's never taken for the real one.
+            Icon = testCopy is null ? AppIcon.Small : AppIcon.TestCopySmall,
+            Text = TestCopy.TrayText(testCopy, Elevated),
             ContextMenuStrip = menu,
             Visible = true,
         };
