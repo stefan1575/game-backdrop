@@ -66,6 +66,8 @@ const globalInputs = [
 const affectsNoCheck = [
     'AGENTS.md', 'CLAUDE.md', 'README.md', 'LICENSE', 'docs/', 'bucket/', '.github/',
     'tools/make-icon.ps1', 'tools/update-scoop-manifest.ps1',
+    // Run by hand (the safe run takes over the screen; proof pushes): no part could run them.
+    'tools/safe-run.ps1', 'tools/proof.ps1',
 ];
 
 const install = 'dotnet restore GameBackdrop.slnx --locked-mode -nologo';

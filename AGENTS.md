@@ -45,7 +45,39 @@ in a settings file and start the app with `--settings <path>` to leave the real
 a `Startup` folder beside that settings file, never in the real Startup folder, and its Always
 run as administrator task under its own name (`ScheduledTask.NameFor`), never the real one. It
 acts on and shows only programs inside that settings file's folder (`ProgramScope`), so copy
-TestWindow into that folder before listing it.
+TestWindow into that folder before listing it. Such a test copy runs beside Stefan's real copy
+(Scoop's `game-backdrop`; leave it running) and is told apart by its tray icon's orange corner,
+its tooltip and menu starting "TEST COPY". Use only that icon, never the plain one.
+
+**Screen rule.** Tests that open TestWindow windows run anytime, from any thread. Anything that
+takes over the screen (running the app, the safe run, screenshots, an admin game) is the lead
+thread's alone, on virtual desktop 2 (Stefan has 3 desktops on one 2560x1440 monitor): start from
+desktop 1, Ctrl+Win+Right there and Ctrl+Win+Left when done (`keybd_event`), confirming each switch
+lands on the expected ID in `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops`
+(`VirtualDesktopIDs`, `CurrentVirtualDesktop`). The safe run does this itself. A worker thread runs
+the tests and the one check, and says in its PR what it couldn't run. A game running as
+administrator needs a UAC prompt only Stefan can answer: ask him.
+
+The safe run and the screenshot command (`Get-Help tools/safe-run.ps1` for the details):
+
+```
+pwsh -NoProfile -File tools/safe-run.ps1 start [-TestWindowArgs '--size 1280x720']
+pwsh -NoProfile -File tools/safe-run.ps1 capture -Out <png> -Of game|app|monitor [-Title <text>]
+pwsh -NoProfile -File tools/safe-run.ps1 stop      # always, also after a failure; rerun if it says so
+pwsh -NoProfile -File tools/proof.ps1 -Pr <n> <files...>
+```
+
+`start`, from desktop 1, builds, makes a fresh randomly named scratch folder in `%TEMP%` holding
+only its copies of the app and two TestWindows and a settings file listing one of them, switches
+to desktop 2 and starts that test copy and both TestWindows (the second, not on the list, is for
+"Add from open windows"). The folder rule keeps the test copy to those copies, so every screen can
+be used in the ordinary way. `capture` never copies the screen: it prints our own windows from
+their own pixels (`monitor` draws the game on black, as the backdrop shows it). `stop` quits the
+test copy through its own quit signal (never killing it), closes only the processes it started,
+switches back to desktop 1 and deletes the scratch folder; what it couldn't finish it keeps for
+the next `stop`. `proof.ps1` commits the pictures to `pr-<n>/` on the orphan branch `evidence`
+without touching your checkout, pushes, and prints the PR's Markdown
+(`https://github.com/stefan1575/game-backdrop/blob/<commit>/pr-<n>/<file>?raw=true`).
 
 A game running as administrator can be stood in for without a UAC prompt: run a copy of the
 app at Low integrity (`icacls <copy>\GameBackdrop.exe /setintegritylevel low`, then start it)
