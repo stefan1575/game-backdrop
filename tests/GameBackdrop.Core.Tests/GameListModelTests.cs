@@ -23,7 +23,7 @@ public sealed class GameListModelTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void A_list_change_keeps_the_start_at_logon_choice_recorded_while_the_list_was_open(bool recorded)
+    public void AListChangeKeepsTheStartAtLogonChoiceRecordedWhileTheListWasOpen(bool recorded)
     {
         var model = Open();
         var store = new SettingsStore(FilePath);
@@ -37,7 +37,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void An_added_game_is_saved_at_once_switched_on_with_the_mouse_kept_inside()
+    public void AnAddedGameIsSavedAtOnceSwitchedOnWithTheMouseKeptInside()
     {
         var model = Open();
 
@@ -55,7 +55,7 @@ public sealed class GameListModelTests : IDisposable
     [InlineData(Dota)]
     [InlineData(@"c:\games\DOTA 2 BETA\game\bin\win64\Dota2.EXE")]
     [InlineData("C:/Games/dota 2 beta/game/bin/win64/dota2.exe")]
-    public void Adding_a_game_whose_exe_is_already_listed_is_refused_and_changes_nothing(string samePath)
+    public void AddingAGameWhoseExeIsAlreadyListedIsRefusedAndChangesNothing(string samePath)
     {
         var model = Open();
         model.Add(Dota, "Dota 2");
@@ -72,7 +72,7 @@ public sealed class GameListModelTests : IDisposable
     [InlineData("   ")]
     [InlineData("dota2.exe")]
     [InlineData(@"games\dota2.exe")]
-    public void A_game_without_a_full_exe_path_is_refused(string path)
+    public void AGameWithoutAFullExePathIsRefused(string path)
     {
         var model = Open();
 
@@ -83,7 +83,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void A_change_to_the_list_keeps_the_hotkey_as_written()
+    public void AChangeToTheListKeepsTheHotkeyAsWritten()
     {
         new SettingsStore(FilePath).Save(new AppSettings { Hotkey = "ctrl+shift+F9" });
         var model = Open();
@@ -95,7 +95,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void A_renamed_game_is_saved_under_its_new_name()
+    public void ARenamedGameIsSavedUnderItsNewName()
     {
         var model = Open();
         model.Add(Dota, "dota2");
@@ -107,7 +107,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void A_game_renamed_to_nothing_goes_back_to_its_exe_name()
+    public void AGameRenamedToNothingGoesBackToItsExeName()
     {
         var model = Open();
         model.Add(Dota, "Dota 2");
@@ -119,7 +119,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void A_game_switched_off_and_on_again_is_saved_each_time()
+    public void AGameSwitchedOffAndOnAgainIsSavedEachTime()
     {
         var model = Open();
         model.Add(Dota, "Dota 2");
@@ -133,7 +133,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void Keep_mouse_inside_switched_off_is_saved()
+    public void KeepMouseInsideSwitchedOffIsSaved()
     {
         var model = Open();
         model.Add(Dota, "Dota 2");
@@ -145,7 +145,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void A_removed_game_is_gone_from_the_file_and_the_others_stay()
+    public void ARemovedGameIsGoneFromTheFileAndTheOthersStay()
     {
         var model = Open();
         model.Add(Dota, "Dota 2");
@@ -158,7 +158,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void A_change_to_a_game_not_on_the_list_is_refused()
+    public void AChangeToAGameNotOnTheListIsRefused()
     {
         var model = Open();
         model.Add(Dota, "Dota 2");
@@ -172,7 +172,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void The_list_reloads_as_it_was_saved_with_the_games_in_order()
+    public void TheListReloadsAsItWasSavedWithTheGamesInOrder()
     {
         var model = Open();
         model.Add(Dota, "Dota 2");
@@ -185,7 +185,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void A_change_that_cannot_be_saved_throws_and_leaves_the_list_as_it_was()
+    public void AChangeThatCannotBeSavedThrowsAndLeavesTheListAsItWas()
     {
         var model = Open();
         model.Add(Dota, "Dota 2");
@@ -213,7 +213,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void A_game_listed_twice_by_hand_is_switched_off_by_one_change()
+    public void AGameListedTwiceByHandIsSwitchedOffByOneChange()
     {
         WriteDuplicateEntries();
         var model = Open();
@@ -226,7 +226,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void A_game_listed_twice_by_hand_is_renamed_and_removed_by_one_change()
+    public void AGameListedTwiceByHandIsRenamedAndRemovedByOneChange()
     {
         WriteDuplicateEntries();
         var model = Open();
@@ -240,7 +240,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void A_change_leaves_the_entries_read_before_it_as_they_were()
+    public void AChangeLeavesTheEntriesReadBeforeItAsTheyWere()
     {
         var model = Open();
         model.Add(Dota, "Dota 2");
@@ -254,7 +254,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void Each_saved_change_is_announced_once_and_a_refused_one_is_not()
+    public void EachSavedChangeIsAnnouncedOnceAndARefusedOneIsNot()
     {
         var model = Open();
         var announced = 0;
@@ -269,7 +269,7 @@ public sealed class GameListModelTests : IDisposable
     }
 
     [Fact]
-    public void A_corrupt_file_is_copied_aside_before_the_first_change_overwrites_it()
+    public void ACorruptFileIsCopiedAsideBeforeTheFirstChangeOverwritesIt()
     {
         Directory.CreateDirectory(_folder);
         File.WriteAllText(FilePath, "{ not json");

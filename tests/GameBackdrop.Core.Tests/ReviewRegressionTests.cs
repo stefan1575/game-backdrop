@@ -61,7 +61,7 @@ public sealed class ReviewRegressionTests
     // --- F6: a completed restoration leaves nothing pending ---
 
     [Fact]
-    public void A_replaced_launcher_whose_style_could_not_be_put_back_gets_it_back_on_quit_and_is_not_reported()
+    public void AReplacedLauncherWhoseStyleCouldNotBePutBackGetsItBackOnQuitAndIsNotReported()
     {
         // F6: the launcher went fullscreen itself, and putting its own style back failed twice:
         // once on release, once when the game window replaced it.
@@ -85,7 +85,7 @@ public sealed class ReviewRegressionTests
     }
 
     [Fact]
-    public void A_replaced_launcher_that_went_fullscreen_itself_keeps_its_frame_when_only_its_mark_is_retried()
+    public void AReplacedLauncherThatWentFullscreenItselfKeepsItsFrameWhenOnlyItsMarkIsRetried()
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
@@ -107,7 +107,7 @@ public sealed class ReviewRegressionTests
     [Theory]
     [InlineData(ChangeResult.AccessDenied)]
     [InlineData(ChangeResult.Failed)]
-    public void A_released_game_whose_style_is_still_owed_gets_it_back_on_quit_after_a_refused_restyle(ChangeResult refused)
+    public void AReleasedGameWhoseStyleIsStillOwedGetsItBackOnQuitAfterARefusedRestyle(ChangeResult refused)
     {
         var controller = StartController();
         var game = OpenThickPopup();
@@ -129,7 +129,7 @@ public sealed class ReviewRegressionTests
     [Theory]
     [InlineData(0u, WS_EX_TOPMOST)]
     [InlineData(WS_DISABLED, 0u)] // a modal dialog disables it
-    public void A_captioned_game_that_changes_another_style_bit_and_fills_its_monitor_keeps_its_backdrop_and_gets_its_title_bar_back(uint bits, uint exBits)
+    public void ACaptionedGameThatChangesAnotherStyleBitAndFillsItsMonitorKeepsItsBackdropAndGetsItsTitleBarBack(uint bits, uint exBits)
     {
         var controller = StartController();
         var game = OpenGame();
@@ -145,7 +145,7 @@ public sealed class ReviewRegressionTests
     }
 
     [Fact]
-    public void A_captioned_game_that_goes_topmost_and_later_fills_its_monitor_still_gets_its_title_bar_back()
+    public void ACaptionedGameThatGoesTopmostAndLaterFillsItsMonitorStillGetsItsTitleBarBack()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -161,7 +161,7 @@ public sealed class ReviewRegressionTests
     }
 
     [Fact]
-    public void A_frameless_game_that_goes_topmost_as_it_fills_its_monitor_gets_its_resize_border_back_and_keeps_topmost()
+    public void AFramelessGameThatGoesTopmostAsItFillsItsMonitorGetsItsResizeBorderBackAndKeepsTopmost()
     {
         var controller = StartController();
         var game = OpenThickPopup();
@@ -177,7 +177,7 @@ public sealed class ReviewRegressionTests
     }
 
     [Fact]
-    public void A_released_game_whose_style_is_still_owed_and_that_goes_topmost_gets_its_resize_border_back_on_quit()
+    public void AReleasedGameWhoseStyleIsStillOwedAndThatGoesTopmostGetsItsResizeBorderBackOnQuit()
     {
         var controller = StartController();
         var game = OpenThickPopup();
@@ -193,7 +193,7 @@ public sealed class ReviewRegressionTests
     }
 
     [Fact]
-    public void A_released_game_whose_style_is_still_owed_and_that_goes_windowed_after_going_topmost_gets_its_first_frame_back_on_quit()
+    public void AReleasedGameWhoseStyleIsStillOwedAndThatGoesWindowedAfterGoingTopmostGetsItsFirstFrameBackOnQuit()
     {
         var controller = StartController();
         var game = OpenThickPopup();
@@ -211,7 +211,7 @@ public sealed class ReviewRegressionTests
     }
 
     [Fact]
-    public void A_released_game_that_puts_its_own_resize_border_back_itself_is_left_alone_on_quit()
+    public void AReleasedGameThatPutsItsOwnResizeBorderBackItselfIsLeftAloneOnQuit()
     {
         var controller = StartController();
         var game = OpenThickPopup();
@@ -231,7 +231,7 @@ public sealed class ReviewRegressionTests
     // --- Review 3 (F7, F8): what the app owes is what it took off, nothing older or narrower ---
 
     [Fact]
-    public void A_game_that_picks_a_frameless_window_after_its_resize_border_was_put_back_does_not_get_that_border_again()
+    public void AGameThatPicksAFramelessWindowAfterItsResizeBorderWasPutBackDoesNotGetThatBorderAgain()
     {
         // F7: the border put back on the first release is the game's again; the frameless window
         // it then picks is its own choice, so the second release owes nothing.
@@ -254,7 +254,7 @@ public sealed class ReviewRegressionTests
     }
 
     [Fact]
-    public void A_maximised_frameless_game_that_goes_topmost_as_it_fills_its_monitor_gets_maximised_again()
+    public void AMaximisedFramelessGameThatGoesTopmostAsItFillsItsMonitorGetsMaximisedAgain()
     {
         // F8: stripping takes WS_MAXIMIZE off, so it is owed like the frame bits are.
         var controller = StartController();
@@ -271,7 +271,7 @@ public sealed class ReviewRegressionTests
     }
 
     [Fact]
-    public void A_maximised_frameless_game_whose_put_back_fails_gets_maximised_again_on_quit()
+    public void AMaximisedFramelessGameWhosePutBackFailsGetsMaximisedAgainOnQuit()
     {
         var controller = StartController();
         var maximised = Plus(FakeWindowSystem.Popup, WindowStyle.WS_MAXIMIZE);
@@ -286,7 +286,7 @@ public sealed class ReviewRegressionTests
     }
 
     [Fact]
-    public void A_released_game_whose_border_was_put_back_and_that_goes_windowed_with_it_is_stripped_and_owes_it_again()
+    public void AReleasedGameWhoseBorderWasPutBackAndThatGoesWindowedWithItIsStrippedAndOwesItAgain()
     {
         // The border is the game's again once it is back, so the next strip owes it afresh.
         var controller = StartController();
@@ -307,7 +307,7 @@ public sealed class ReviewRegressionTests
     }
 
     [Fact]
-    public void A_released_game_that_sets_its_own_border_and_then_drops_it_again_itself_owes_nothing_on_quit()
+    public void AReleasedGameThatSetsItsOwnBorderAndThenDropsItAgainItselfOwesNothingOnQuit()
     {
         // The put-back failed, so the border was owed; the game then set a border of its own and
         // took it off again. Both are the game's choices: by then nothing of the app's is left.
@@ -327,7 +327,7 @@ public sealed class ReviewRegressionTests
     }
 
     [Fact]
-    public void A_game_a_modal_dialog_disabled_stays_disabled_when_quitting_puts_its_title_bar_back()
+    public void AGameAModalDialogDisabledStaysDisabledWhenQuittingPutsItsTitleBarBack()
     {
         // Putting back the title bar is the app's; the WS_DISABLED is the game's, and stays.
         var controller = StartController();
@@ -340,7 +340,7 @@ public sealed class ReviewRegressionTests
     }
 
     [Fact]
-    public void A_game_that_sets_its_own_popup_style_still_keeps_it_and_quitting_leaves_it()
+    public void AGameThatSetsItsOwnPopupStyleStillKeepsItAndQuittingLeavesIt()
     {
         // The decision (2026-11-16, option A) stands: a new frame of the game's own is the
         // game's, and nothing of the app's is left in it.

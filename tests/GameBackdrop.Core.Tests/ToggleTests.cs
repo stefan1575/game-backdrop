@@ -60,7 +60,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void Toggling_off_puts_the_game_window_back_and_hides_the_black()
+    public void TogglingOffPutsTheGameWindowBackAndHidesTheBlack()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -71,7 +71,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void Toggling_on_again_restyles_centres_and_backs_the_game_again()
+    public void TogglingOnAgainRestylesCentresAndBacksTheGameAgain()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -84,7 +84,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void Toggling_with_no_tracked_game_changes_nothing()
+    public void TogglingWithNoTrackedGameChangesNothing()
     {
         var controller = StartController();
         var other = OpenOtherApp();
@@ -97,7 +97,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void Toggling_a_game_in_its_own_fullscreen_mode_changes_nothing()
+    public void TogglingAGameInItsOwnFullscreenModeChangesNothing()
     {
         var controller = StartController();
         var game = _desktop.OpenPopup(_desktop.StartProcess(Dota), Primary.Bounds);
@@ -109,7 +109,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_game_toggled_off_stays_off_through_focus_minimise_hide_and_moves()
+    public void AGameToggledOffStaysOffThroughFocusMinimiseHideAndMoves()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -132,7 +132,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_game_toggled_off_gets_its_backdrop_again_when_relaunched()
+    public void AGameToggledOffGetsItsBackdropAgainWhenRelaunched()
     {
         var controller = StartController();
         var first = OpenGame();
@@ -145,7 +145,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_game_toggled_off_on_its_splash_stays_off_when_its_main_window_replaces_it()
+    public void AGameToggledOffOnItsSplashStaysOffWhenItsMainWindowReplacesIt()
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
@@ -165,7 +165,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_game_toggled_off_on_its_splash_stays_off_when_the_splash_closes_before_its_main_window_opens()
+    public void AGameToggledOffOnItsSplashStaysOffWhenTheSplashClosesBeforeItsMainWindowOpens()
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
@@ -185,7 +185,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_game_toggled_off_stays_off_when_it_closes_its_window_and_opens_a_new_one()
+    public void AGameToggledOffStaysOffWhenItClosesItsWindowAndOpensANewOne()
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
@@ -201,7 +201,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_game_toggled_off_gets_its_backdrop_again_when_relaunched_under_the_same_process_id()
+    public void AGameToggledOffGetsItsBackdropAgainWhenRelaunchedUnderTheSameProcessId()
     {
         var controller = StartController();
         var first = OpenGame();
@@ -215,7 +215,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void The_toggle_acts_on_the_game_in_front_not_on_another_running_game()
+    public void TheToggleActsOnTheGameInFrontNotOnAnotherRunningGame()
     {
         var controller = StartController();
         var dota = OpenGame(Dota);
@@ -229,7 +229,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void With_no_game_in_front_the_toggle_acts_on_the_game_most_recently_in_front()
+    public void WithNoGameInFrontTheToggleActsOnTheGameMostRecentlyInFront()
     {
         var controller = StartController();
         var dota = OpenGame(Dota);
@@ -244,7 +244,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_game_already_running_and_in_front_when_the_app_starts_can_be_toggled()
+    public void AGameAlreadyRunningAndInFrontWhenTheAppStartsCanBeToggled()
     {
         OpenGame(Novel, left: 2000, top: 0);
         var dota = OpenGame(Dota);
@@ -256,7 +256,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void The_game_in_front_when_the_app_starts_is_toggled_after_the_user_switches_to_another_app()
+    public void TheGameInFrontWhenTheAppStartsIsToggledAfterTheUserSwitchesToAnotherApp()
     {
         var dota = OpenGame(Dota);
         var controller = StartController();
@@ -268,7 +268,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void Closing_the_game_most_recently_in_front_hands_the_toggle_to_the_one_in_front_before_it()
+    public void ClosingTheGameMostRecentlyInFrontHandsTheToggleToTheOneInFrontBeforeIt()
     {
         var controller = StartController();
         var dota = OpenGame(Dota);
@@ -284,7 +284,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_main_window_that_replaced_the_splash_in_front_keeps_its_place_in_the_toggle_s_history()
+    public void AMainWindowThatReplacedTheSplashInFrontKeepsItsPlaceInTheToggleSHistory()
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
@@ -301,7 +301,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void Toggling_on_takes_the_window_as_the_user_left_it_and_quitting_puts_that_back()
+    public void TogglingOnTakesTheWindowAsTheUserLeftItAndQuittingPutsThatBack()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -317,7 +317,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void Quitting_with_the_game_toggled_off_leaves_it_as_it_is()
+    public void QuittingWithTheGameToggledOffLeavesItAsItIs()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -331,7 +331,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_toggle_off_whose_restore_fails_keeps_the_black_and_the_next_toggle_tries_again()
+    public void AToggleOffWhoseRestoreFailsKeepsTheBlackAndTheNextToggleTriesAgain()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -348,7 +348,7 @@ public sealed class ToggleTests
     // Review 3 F3: a toggle-off that puts the frame back but can't unmark leaves the record
     // restyled with its frame restored. Nothing may follow that window as a restyled game.
     [Fact]
-    public void A_toggle_off_whose_unmark_fails_leaves_the_game_alone_when_it_moves()
+    public void AToggleOffWhoseUnmarkFailsLeavesTheGameAloneWhenItMoves()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -363,7 +363,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_toggle_off_whose_unmark_fails_leaves_the_game_alone_on_the_restores_own_event()
+    public void AToggleOffWhoseUnmarkFailsLeavesTheGameAloneOnTheRestoresOwnEvent()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -378,7 +378,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_toggle_off_whose_unmark_fails_leaves_the_game_alone_when_it_resizes_or_goes_fullscreen()
+    public void AToggleOffWhoseUnmarkFailsLeavesTheGameAloneWhenItResizesOrGoesFullscreen()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -396,7 +396,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_toggle_off_whose_unmark_fails_is_finished_by_the_next_press_and_the_one_after_turns_it_on()
+    public void AToggleOffWhoseUnmarkFailsIsFinishedByTheNextPressAndTheOneAfterTurnsItOn()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -413,7 +413,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_game_replaced_under_its_handle_before_the_toggle_leaves_the_newcomer_alone()
+    public void AGameReplacedUnderItsHandleBeforeTheToggleLeavesTheNewcomerAlone()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -427,7 +427,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void A_toggled_off_game_replaced_under_its_handle_is_not_toggled_on_onto_the_newcomer()
+    public void AToggledOffGameReplacedUnderItsHandleIsNotToggledOnOntoTheNewcomer()
     {
         var controller = StartController();
         var game = OpenGame();

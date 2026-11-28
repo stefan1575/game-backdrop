@@ -36,7 +36,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void A_normal_launch_with_the_task_set_up_runs_it_and_exits()
+    public void ANormalLaunchWithTheTaskSetUpRunsItAndExits()
     {
         _task.Register(atLogon: false);
 
@@ -45,7 +45,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void A_launch_with_a_task_for_another_exe_starts_normally()
+    public void ALaunchWithATaskForAnotherExeStartsNormally()
     {
         _task.RegisteredBy(@"D:\Old\GameBackdrop.exe");
 
@@ -57,14 +57,14 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void A_launch_with_no_task_starts_normally()
+    public void ALaunchWithNoTaskStartsNormally()
     {
         Assert.False(NewRun().Always.LaunchThroughTask(elevated: false, startedByTask: false));
         Assert.Equal(0, _task.Runs);
     }
 
     [Fact]
-    public void An_elevated_launch_or_one_the_task_started_never_runs_the_task_again()
+    public void AnElevatedLaunchOrOneTheTaskStartedNeverRunsTheTaskAgain()
     {
         // A copy the task started runs unelevated if the user isn't an administrator: running
         // the task again from it would start copies for ever.
@@ -77,7 +77,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void A_task_that_cannot_be_run_falls_back_to_a_normal_start()
+    public void ATaskThatCannotBeRunFallsBackToANormalStart()
     {
         _task.Register(atLogon: false);
         _task.FailRun = true;
@@ -86,7 +86,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void Turning_it_on_unelevated_hands_the_games_over_to_one_elevated_copy_which_creates_the_task()
+    public void TurningItOnUnelevatedHandsTheGamesOverToOneElevatedCopyWhichCreatesTheTask()
     {
         var desktop = new FakeWindowSystem();
         var controller = new BackdropController(desktop, new GameList([new GameEntry { ExePath = Dota, DisplayName = "Dota 2" }]));
@@ -123,7 +123,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void A_declined_prompt_leaves_this_copy_running_with_its_games_and_no_task()
+    public void ADeclinedPromptLeavesThisCopyRunningWithItsGamesAndNoTask()
     {
         var desktop = new FakeWindowSystem();
         var controller = new BackdropController(desktop, new GameList([new GameEntry { ExePath = Dota }]));
@@ -138,7 +138,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void Turning_it_on_already_elevated_sets_the_task_up_here_with_no_hand_over()
+    public void TurningItOnAlreadyElevatedSetsTheTaskUpHereWithNoHandOver()
     {
         var controller = new BackdropController(new FakeWindowSystem(), new GameList([]));
         controller.Start();
@@ -150,7 +150,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void Turning_it_on_with_start_at_logon_off_makes_a_task_with_no_logon_trigger()
+    public void TurningItOnWithStartAtLogonOffMakesATaskWithNoLogonTrigger()
     {
         var run = NewRun();
         run.StartAtLogon.ApplyAtStart();
@@ -164,7 +164,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void Turning_it_off_deletes_the_task_and_puts_the_startup_shortcut_back_when_start_at_logon_is_on()
+    public void TurningItOffDeletesTheTaskAndPutsTheStartupShortcutBackWhenStartAtLogonIsOn()
     {
         NewRun().StartAtLogon.ApplyAtStart();
         NewRun().Always.SetUp();
@@ -180,7 +180,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void Turning_it_off_with_start_at_logon_off_leaves_no_shortcut()
+    public void TurningItOffWithStartAtLogonOffLeavesNoShortcut()
     {
         var run = NewRun();
         run.StartAtLogon.ApplyAtStart();
@@ -194,7 +194,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void Start_at_logon_with_the_task_set_up_is_the_tasks_logon_trigger_and_the_shortcut_goes()
+    public void StartAtLogonWithTheTaskSetUpIsTheTasksLogonTriggerAndTheShortcutGoes()
     {
         _task.Register(atLogon: false);
         _shortcut.PlaceByHand();
@@ -218,7 +218,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void A_start_with_the_trigger_already_as_recorded_registers_nothing()
+    public void AStartWithTheTriggerAlreadyAsRecordedRegistersNothing()
     {
         NewRun().StartAtLogon.ApplyAtStart();
         NewRun().Always.SetUp();
@@ -230,7 +230,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
     }
 
     [Fact]
-    public void A_task_for_another_exe_leaves_start_at_logon_to_the_shortcut()
+    public void ATaskForAnotherExeLeavesStartAtLogonToTheShortcut()
     {
         _task.RegisteredBy(@"D:\Old\GameBackdrop.exe", atLogon: true);
 

@@ -17,7 +17,7 @@ public sealed class StartAtLogonTests : IDisposable
     private StartAtLogon NewRun() => new(Store, _shortcut);
 
     [Fact]
-    public void The_first_run_creates_the_shortcut_and_records_it_on()
+    public void TheFirstRunCreatesTheShortcutAndRecordsItOn()
     {
         NewRun().ApplyAtStart();
 
@@ -27,7 +27,7 @@ public sealed class StartAtLogonTests : IDisposable
     }
 
     [Fact]
-    public void Turning_it_off_removes_the_shortcut_and_survives_a_restart()
+    public void TurningItOffRemovesTheShortcutAndSurvivesARestart()
     {
         NewRun().ApplyAtStart();
 
@@ -42,7 +42,7 @@ public sealed class StartAtLogonTests : IDisposable
     }
 
     [Fact]
-    public void An_unreadable_settings_file_is_not_taken_for_a_first_run_and_is_never_overwritten()
+    public void AnUnreadableSettingsFileIsNotTakenForAFirstRunAndIsNeverOverwritten()
     {
         Directory.CreateDirectory(_folder);
         File.WriteAllText(Store.FilePath, "{ not json");
@@ -58,7 +58,7 @@ public sealed class StartAtLogonTests : IDisposable
     }
 
     [Fact]
-    public void A_settings_file_another_program_holds_open_cant_be_recorded_rather_than_throwing()
+    public void ASettingsFileAnotherProgramHoldsOpenCantBeRecordedRatherThanThrowing()
     {
         NewRun().ApplyAtStart();
         var run = NewRun();
@@ -71,7 +71,7 @@ public sealed class StartAtLogonTests : IDisposable
     }
 
     [Fact]
-    public void A_settings_path_that_cant_be_read_for_access_reasons_cant_be_recorded_rather_than_throwing()
+    public void ASettingsPathThatCantBeReadForAccessReasonsCantBeRecordedRatherThanThrowing()
     {
         // Reading a folder as a file is refused as access denied, as an ACL denying read would be.
         Directory.CreateDirectory(Store.FilePath);
@@ -80,7 +80,7 @@ public sealed class StartAtLogonTests : IDisposable
     }
 
     [Fact]
-    public void Turning_it_back_on_creates_the_shortcut_and_keeps_a_game_added_by_hand_meanwhile()
+    public void TurningItBackOnCreatesTheShortcutAndKeepsAGameAddedByHandMeanwhile()
     {
         var run = NewRun();
         run.ApplyAtStart();
@@ -98,7 +98,7 @@ public sealed class StartAtLogonTests : IDisposable
     }
 
     [Fact]
-    public void A_first_run_that_cant_create_the_shortcut_records_nothing_so_the_next_start_tries_again()
+    public void AFirstRunThatCantCreateTheShortcutRecordsNothingSoTheNextStartTriesAgain()
     {
         _shortcut.FailNextCreate = true;
         Assert.Throws<IOException>(() => NewRun().ApplyAtStart());
@@ -110,7 +110,7 @@ public sealed class StartAtLogonTests : IDisposable
     }
 
     [Fact]
-    public void Recorded_off_leaves_a_shortcut_placed_by_hand_alone()
+    public void RecordedOffLeavesAShortcutPlacedByHandAlone()
     {
         NewRun().ApplyAtStart();
         NewRun().Set(false);

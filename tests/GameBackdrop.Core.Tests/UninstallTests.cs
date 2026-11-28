@@ -22,14 +22,14 @@ public sealed class UninstallTests
     }
 
     [Fact]
-    public void With_nothing_running_and_nothing_set_up_it_is_done_at_once()
+    public void WithNothingRunningAndNothingSetUpItIsDoneAtOnce()
     {
         Assert.Equal(UninstallResult.Done, Run(elevated: false));
         Assert.Equal(0, _running.Asks);
     }
 
     [Fact]
-    public void It_asks_the_running_copy_to_quit_then_removes_the_shortcut()
+    public void ItAsksTheRunningCopyToQuitThenRemovesTheShortcut()
     {
         _running.Running = true;
         _shortcut.PlaceByHand();
@@ -42,7 +42,7 @@ public sealed class UninstallTests
     }
 
     [Fact]
-    public void A_copy_that_keeps_running_keeps_its_shortcut_and_is_asked_once()
+    public void ACopyThatKeepsRunningKeepsItsShortcutAndIsAskedOnce()
     {
         // As when a game can't be put back: the copy carries on rather than quit.
         _running.Running = true;
@@ -56,7 +56,7 @@ public sealed class UninstallTests
     }
 
     [Fact]
-    public void A_copy_that_starts_after_the_first_look_is_asked_too()
+    public void ACopyThatStartsAfterTheFirstLookIsAskedToo()
     {
         _running.StartsAfterFirstAsk = true;
         _shortcut.PlaceByHand();
@@ -69,7 +69,7 @@ public sealed class UninstallTests
     }
 
     [Fact]
-    public void A_copy_of_another_settings_scope_is_left_running()
+    public void ACopyOfAnotherSettingsScopeIsLeftRunning()
     {
         // The real app runs while a test run's --settings uninstall tidies up its own shortcut.
         _running.OtherScopeRunning = true;
@@ -83,7 +83,7 @@ public sealed class UninstallTests
     }
 
     [Fact]
-    public void A_copy_that_takes_over_from_another_scope_during_the_wait_is_asked()
+    public void ACopyThatTakesOverFromAnotherScopeDuringTheWaitIsAsked()
     {
         // Another scope's copy holds the guard at the first look; one of this scope takes it over
         // while the uninstall waits. The look after the failed hold finds it and asks it.
@@ -99,7 +99,7 @@ public sealed class UninstallTests
     }
 
     [Fact]
-    public void A_copy_that_starts_while_the_shortcut_goes_is_asked_and_its_shortcut_removed_after()
+    public void ACopyThatStartsWhileTheShortcutGoesIsAskedAndItsShortcutRemovedAfter()
     {
         // Another scope's copy holds the guard, so the shortcut goes without it; meanwhile that
         // copy quits and one of this scope starts and puts its shortcut back.
@@ -121,7 +121,7 @@ public sealed class UninstallTests
     }
 
     [Fact]
-    public void The_task_needs_administrator_before_the_running_copy_is_asked_anything()
+    public void TheTaskNeedsAdministratorBeforeTheRunningCopyIsAskedAnything()
     {
         _running.Running = true;
         _task.Register(atLogon: true);
@@ -133,7 +133,7 @@ public sealed class UninstallTests
     }
 
     [Fact]
-    public void As_administrator_it_deletes_the_task()
+    public void AsAdministratorItDeletesTheTask()
     {
         _running.Running = true;
         _task.Register(atLogon: true);
@@ -145,7 +145,7 @@ public sealed class UninstallTests
     }
 
     [Fact]
-    public void A_task_for_another_exe_goes_too()
+    public void ATaskForAnotherExeGoesToo()
     {
         _task.RegisteredBy(@"D:\Old\GameBackdrop.exe");
 
@@ -155,7 +155,7 @@ public sealed class UninstallTests
     }
 
     [Fact]
-    public void A_copy_running_as_administrator_needs_administrator_to_ask()
+    public void ACopyRunningAsAdministratorNeedsAdministratorToAsk()
     {
         _running.Running = true;
         _running.Elevated = true;
