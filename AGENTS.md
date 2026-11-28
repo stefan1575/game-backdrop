@@ -12,16 +12,25 @@ Commit after every completed step, with a message that says what changed and why
 
 ## Build and test
 
-C# on .NET 10 (WinForms), SDK from scoop (`dotnet-sdk`).
-If `dotnet` reports no SDKs, put Scoop's SDK first on PATH for this shell:
+C# on .NET 10 (WinForms). `global.json` pins the SDK (11.0.100, Scoop's `dotnet-sdk`); the
+check finds it even when the `dotnet` first on PATH has no SDKs. For a bare `dotnet` in this shell:
 `$env:PATH = "$env:USERPROFILE\scoop\apps\dotnet-sdk\current;$env:PATH"`.
 
 ```
+node check.mjs                               # the one check: must pass before handing over
 dotnet build
 dotnet test
 dotnet publish src/GameBackdrop -c Release   # single-file exe
-pwsh -NoProfile -File strict/check.ps1       # strict rules: must pass before handing over
+pwsh -NoProfile -File strict/check.ps1       # strict rules alone
 ```
+
+`node check.mjs` restores in locked mode (each project's `packages.lock.json` is committed), then
+runs the strict rules, build and publish, unit tests and desktop tests (the Windows tests), stopping
+at the first failure with its cause in the last lines. A part whose inputs haven't changed since
+it passed is skipped; passes are kept in `~/.cache/game-backdrop/passes/` only when
+`ORCHESTRATOR_TRUSTED=1`, and `CHECK_FULL=1` reuses none. A new file outside every part's paths
+reruns everything until `check.mjs` names it (a part's paths, or the "affects no check" list).
+Two checkouts can run it at once; their desktop tests take turns, since they share one desktop.
 
 Every analyzer and style rule is on. Compiler warnings fail the build; analyzer, style and
 suppression findings are counted against `strict/baseline.json`, which may only shrink: new code
