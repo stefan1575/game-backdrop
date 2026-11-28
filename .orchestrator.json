@@ -1,0 +1,4 @@
+{
+  "check": "node check.mjs",
+  "show": "Only the lead thread takes over the screen, on virtual desktop 2 (AGENTS.md, Screen rule); a worker thread says in its PR what it couldn't show. From desktop 1, `pwsh -NoProfile -File tools/safe-run.ps1 start` builds, switches to desktop 2 and starts a test copy of the app (orange-cornered tray icon, \"TEST COPY\") with a stand-in game, all in a scratch folder, so every screen is safe to use. Use only that test copy. Show the change with `pwsh -NoProfile -File tools/safe-run.ps1 capture -Out <png> -Of game|app|monitor [-Title <text>]`, then always `pwsh -NoProfile -File tools/safe-run.ps1 stop`, which goes back to desktop 1 (rerun it if it says so). Publish with `pwsh -NoProfile -File tools/proof.ps1 -Pr <n> <files...>`: it commits the pictures to the `evidence` branch and prints the Markdown for the PR. Details: AGENTS.md and `Get-Help tools/safe-run.ps1`."
+}
