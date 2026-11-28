@@ -9,7 +9,7 @@
     "IDE0011": 1,
     "IDE0028": 1,
     "IDE0058": 32,
-    "suppression:null-forgiving !": 8
+    "suppression:null-forgiving !": 7
   },
   "GameBackdrop.Core": {
     "CA1002": 1,
@@ -22,7 +22,6 @@
     "CA2227": 3,
     "IDE0010": 5,
     "IDE0011": 4,
-    "IDE0022": 1,
     "IDE0055": 6,
     "IDE0058": 26,
     "IDE0078": 1,

@@ -1,9 +1,11 @@
 <#
 .SYNOPSIS
   The strict rules: build with every analyzer and style rule on, then count the findings and the
-  suppressions against strict/baseline.json, which can only shrink (strict/README.md).
+  suppressions against strict/baseline.json, which must equal them and can only shrink
+  (strict/README.md).
 .PARAMETER Prune
-  Lower the baseline's counts to today's where they dropped. Never raises one.
+  Lower the baseline's counts to today's where they dropped. Never raises one. Without it, a
+  count below the baseline fails.
 #>
 param([switch] $Prune)
 
@@ -138,11 +140,18 @@ if ($Prune -and $dropped) {
     Write-Host "strict: pruned $($dropped.Count) count(s) in strict/baseline.json: $($dropped -join '; ')"
 }
 elseif ($dropped) {
-    Write-Host "strict: $($dropped.Count) count(s) dropped below the baseline; run strict/check.ps1 -Prune to lock them in."
+    # Slack in the baseline would let a new finding of that rule in unseen, so a count below it
+    # fails too, until the same change prunes it.
+    $failed = $true
+    foreach ($key in $dropped) {
+        $now = if ($current.ContainsKey($key)) { $current[$key].Count } else { 0 }
+        $project, $rule = $key -split ', ', 2
+        Write-Host "strict: $project $rule is $now, below the baseline's $($baseline[$key]); run strict/check.ps1 -Prune in this change." -ForegroundColor Red
+    }
 }
 
 if ($failed) {
-    Write-Host 'strict: failed. Fix the findings above; the baseline only shrinks (strict/README.md).' -ForegroundColor Red
+    Write-Host 'strict: failed. Fix the findings above, or prune the counts that dropped; the baseline only shrinks (strict/README.md).' -ForegroundColor Red
     exit 1
 }
-Write-Host "strict: passed ($($findings.Count) findings and suppressions, none above strict/baseline.json)."
+Write-Host "strict: passed ($($findings.Count) findings and suppressions, matching strict/baseline.json)."

@@ -17,7 +17,10 @@
   renaming a file never fails it. (Moving one to another folder can: IDE0130 wants the namespace
   to follow the folder.) `check.ps1` fails, listing project, rule and every file:line of that
   rule in that project, when a count rises above the baseline or a new project/rule appears.
-  When counts drop, `check.ps1 -Prune` lowers them; it never raises one. Counts are taken with
+  It fails too when a count drops below the baseline, naming project, rule and both counts:
+  slack there would let a new finding of that rule in unseen. So the baseline always equals
+  today's findings: run `check.ps1 -Prune` in the change that fixes them, which lowers the
+  counts (it never raises one). Counts are taken with
   the .NET SDK on this PC (11.0.100); another SDK can bring other rules.
 - **Suppressions** are counted into the same baseline by `Scan` (Roslyn, so strings and comments
   don't count): `#pragma warning disable`, `#nullable disable`, `[SuppressMessage]`,
