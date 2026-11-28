@@ -64,9 +64,12 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         var takeover = args.Contains(TakeoverFlag);
         var customSettings = SettingsPathFrom(args);
+        var testCopy = TestCopy.For(customSettings);
+        // Before anything is read or written: a test copy pointed at the real files would change them.
+        if (testCopy?.RefusalGiven(SettingsStore.DefaultPath, StartupShortcut.UserStartupFolder, FileIdentity.Same) is { } refusal)
+            return Failed($"This test copy can't start: {refusal}");
         var store = new SettingsStore(customSettings ?? SettingsStore.DefaultPath);
         var exe = Environment.ProcessPath ?? Application.ExecutablePath;
-        var testCopy = TestCopy.For(customSettings);
         if (args.Contains(UninstallFlag))
         {
             // The asking user's, for the elevated rerun; a test copy's are only ever its own.
@@ -74,7 +77,7 @@ internal static class Program
             var taskName = ValueOf(args, TaskNameFlag) is { } asked && ScheduledTask.MayBeTaskOf(asked, customSettings)
                 ? asked : ScheduledTask.NameFor(customSettings);
             var uninstall = new Uninstall(RunningCopy.For(UninstallSlice, customSettings),
-                new StartupShortcut(startupFolder, exe, ""), new ScheduledTask(ScheduledTask.Folder, taskName, exe, ""));
+                new StartupShortcut(startupFolder, exe, "", testCopy is null ? null : StartupShortcut.UserStartupFolder), new ScheduledTask(ScheduledTask.Folder, taskName, exe, ""));
             return Uninstall(uninstall, exe, customSettings, startupFolder, taskName);
         }
 
@@ -171,7 +174,7 @@ internal static class Program
 
     private static StartupShortcut StartupShortcutFor(string exe, TestCopy? testCopy) => testCopy is null
         ? new(StartupShortcut.UserStartupFolder, exe, "")
-        : new(testCopy.StartupFolder, exe, $"--settings \"{testCopy.SettingsFile}\"");
+        : new(testCopy.StartupFolder, exe, $"--settings \"{testCopy.SettingsFile}\"", StartupShortcut.UserStartupFolder);
 
     private static string? ValueOf(string[] args, string flag)
     {

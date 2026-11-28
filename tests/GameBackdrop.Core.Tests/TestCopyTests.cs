@@ -29,6 +29,40 @@ public sealed class TestCopyTests
     public void ATestCopyKeepsItsStartAtLogonShortcutInItsOwnFolder() =>
         Assert.Equal(@"C:\Temp\game-backdrop-test-copy\Startup", Copy.StartupFolder);
 
+    private const string RealSettings = @"C:\Users\Someone\AppData\Roaming\GameBackdrop\settings.json";
+    private const string RealStartup = @"C:\Users\Someone\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup";
+
+    private static bool NothingLinked(string mine, string real) => false;
+
+    [Fact]
+    public void ATestCopyOfItsOwnFolderMayStart() =>
+        Assert.Null(Copy.RefusalGiven(RealSettings, RealStartup, NothingLinked));
+
+    [Theory]
+    [InlineData(RealSettings)]
+    [InlineData(@"c:\users\someone\appdata\roaming\GAMEBACKDROP\settings.json")]
+    [InlineData(@"C:\Users\Someone\AppData\Roaming\GameBackdrop\x\..\settings.json")]
+    [InlineData(@"C:\Users\Someone\AppData\Roaming\GameBackdrop\other.json")] // its folder: the real copy's corrupt copies sit there
+    public void ATestCopyOfTheRealSettingsFileOrFolderIsRefused(string settings) =>
+        Assert.NotNull(TestCopy.For(settings)?.RefusalGiven(RealSettings, RealStartup, NothingLinked));
+
+    [Fact]
+    public void ATestCopyWhoseStartupFolderIsTheRealOneIsRefused() =>
+        Assert.NotNull(TestCopy.For(@"C:\Users\Someone\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\settings.json")
+            ?.RefusalGiven(RealSettings, RealStartup, NothingLinked));
+
+    [Theory]
+    [InlineData(RealSettings)]
+    [InlineData(@"C:\Users\Someone\AppData\Roaming\GameBackdrop")]
+    [InlineData(RealStartup)]
+    public void ATestCopyThatLeadsToARealPlaceIsRefused(string realPlace)
+    {
+        // Through a junction, a symbolic link, a short name or a hard link: the Win32 side says where a path leads.
+        bool LeadsThere(string mine, string real) => string.Equals(real, realPlace, StringComparison.OrdinalIgnoreCase);
+
+        Assert.NotNull(Copy.RefusalGiven(RealSettings, RealStartup, LeadsThere));
+    }
+
     [Fact]
     public void TheRealCopyKeepsItsTrayText()
     {

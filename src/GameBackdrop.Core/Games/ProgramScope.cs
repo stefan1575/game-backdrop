@@ -55,6 +55,22 @@ public sealed class ProgramScope
         return full.StartsWith(_prefix, StringComparison.OrdinalIgnoreCase) && !PassesThroughLink(full, _prefix);
     }
 
+    /// <summary>
+    /// The programs (<c>*.exe</c>) under the scope's folder that it allows, for a chooser that
+    /// offers nothing else; none for <see cref="Any"/>. Links and junctions aren't followed.
+    /// </summary>
+    public IReadOnlyList<string> ProgramsInFolder()
+    {
+        if (Folder is null || !Directory.Exists(Folder)) return [];
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true,
+            AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.System,
+        };
+        return [.. Directory.EnumerateFiles(Folder, "*.exe", options).Where(Allows).Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
     /// <summary>Whether the exe or a folder between it and the scope's folder is a link (a reparse point).</summary>
     private static bool PassesThroughLink(string full, string prefix)
     {

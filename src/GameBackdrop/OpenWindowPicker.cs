@@ -1,3 +1,4 @@
+using GameBackdrop.Core.Games;
 using GameBackdrop.Core.Settings;
 using GameBackdrop.Windows;
 
@@ -5,7 +6,9 @@ namespace GameBackdrop;
 
 /// <summary>
 /// Pick a game from the windows open now: each with its icon, title and exe. Programs already on
-/// the list aren't offered.
+/// the list aren't offered. A test copy's Add program uses it too, listing the programs in its
+/// folder instead (<see cref="ProgramScope.ProgramsInFolder"/>): a file dialog could be browsed to
+/// a real program, and this can't.
 /// </summary>
 internal sealed class OpenWindowPicker : Form
 {
@@ -15,10 +18,13 @@ internal sealed class OpenWindowPicker : Form
     private readonly ListView _list;
     private readonly Label _empty;
     private readonly Button _add;
+    // A test copy's folder, when it lists the programs there rather than the open windows.
+    private readonly string? _folder;
 
-    public OpenWindowPicker(GameListModel model)
+    public OpenWindowPicker(GameListModel model, bool fromTestCopyFolder = false)
     {
         _model = model;
+        _folder = fromTestCopyFolder ? model.Programs.Folder : null;
         Text = "Add from open windows";
         Font = SystemFonts.MessageBoxFont ?? Font;
         AutoScaleDimensions = new SizeF(96F, 96F);
@@ -42,12 +48,18 @@ internal sealed class OpenWindowPicker : Form
         _list.Columns.Add("Window", 300);
         _list.Columns.Add("Program", 380);
         _list.ItemActivate += (_, _) => Pick();
+        if (_folder is not null)
+        {
+            Text = $"TEST COPY: add a program from {_folder}";
+            _list.Columns[0].Text = $"In {Path.GetFileName(_folder)}";
+        }
 
         _empty = new Label
         {
             Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Visible = false,
             Text = "No other windows are open that aren't on the list already.\nStart the game, then press Refresh.",
         };
+        if (_folder is not null) _empty.Text = $"{_folder} holds no program that isn't on the list already.\nCopy one in, then press Refresh.";
 
         _add = new Button { Text = "Add", AutoSize = true, Enabled = false };
         _add.Click += (_, _) => Pick();
@@ -89,7 +101,7 @@ internal sealed class OpenWindowPicker : Form
         _list.BeginUpdate();
         _list.Items.Clear();
         _images.Images.Clear();
-        foreach (var window in OpenWindows.List())
+        foreach (var window in _folder is null ? OpenWindows.List() : ProgramsInFolder(_folder))
         {
             // A test copy's picker shows only its own folder's programs: no real window's title or path is painted.
             if (!_model.Programs.Allows(window.ExePath) || _model.Games.Any(g => g.IsFor(window.ExePath))) continue;
@@ -103,6 +115,10 @@ internal sealed class OpenWindowPicker : Form
         if (any) _list.Items[0].Selected = true;
         _add.Enabled = any;
     }
+
+    /// <summary>The test copy's programs, as rows with no window: each named by its path inside the folder.</summary>
+    private IEnumerable<OpenWindow> ProgramsInFolder(string folder) =>
+        _model.Programs.ProgramsInFolder().Select(exe => new OpenWindow(default, Path.GetRelativePath(folder, exe), exe));
 
     private void Pick()
     {

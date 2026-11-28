@@ -68,6 +68,13 @@ public sealed class GameListModel
 
     public IReadOnlyList<GameEntry> Games => _settings.Games;
 
+    /// <summary>
+    /// The games a screen may show: those in <see cref="Programs"/>. A test copy's file can hold
+    /// others (written by hand, or a list from before); their paths and icons aren't shown, as
+    /// the controller doesn't act on them either.
+    /// </summary>
+    public IReadOnlyList<GameEntry> ShownGames => [.. _settings.Games.Where(g => Programs.Allows(g.ExePath))];
+
     /// <summary>The hotkey as written in the settings (null: the default); a change to the list saves it as it is.</summary>
     public string? Hotkey => _settings.Hotkey;
 

@@ -12,7 +12,12 @@ public sealed record ShortcutTarget(string ExePath, string Arguments);
 /// <c>Game Backdrop.lnk</c> in a Startup folder, written through the shell's own ShellLink object
 /// (IShellLinkW), so Explorer and Task Manager's Startup apps treat it like any other.
 /// </summary>
-public sealed class StartupShortcut(string folder, string exePath, string arguments) : IStartupShortcut
+/// <param name="notTheRealOne">
+/// A test copy's: the user's Startup folder, which its own must not be or lead to. Then
+/// <see cref="Create"/> and <see cref="Remove"/> refuse, with an <see cref="IOException"/>, a folder
+/// that is a link or junction, or one that leads to that folder or its shortcut.
+/// </param>
+public sealed class StartupShortcut(string folder, string exePath, string arguments, string? notTheRealOne = null) : IStartupShortcut
 {
     public const string FileName = "Game Backdrop.lnk";
 
@@ -26,6 +31,7 @@ public sealed class StartupShortcut(string folder, string exePath, string argume
     /// <summary>Write the shortcut to a temp file beside the real one, then swap it in.</summary>
     public void Create()
     {
+        RefuseTheRealOne();
         Directory.CreateDirectory(folder);
         var temp = Path.Combine(folder, $".{FileName}.{Guid.NewGuid():N}.tmp");
         try
@@ -53,8 +59,21 @@ public sealed class StartupShortcut(string folder, string exePath, string argume
 
     public void Remove()
     {
+        RefuseTheRealOne();
         // File.Delete is already a no-op for a file that isn't there.
         if (Directory.Exists(folder)) File.Delete(FilePath);
+    }
+
+    /// <summary>Checked just before each write: a link can be made at any time.</summary>
+    private void RefuseTheRealOne()
+    {
+        if (notTheRealOne is null) return;
+        var linked = Directory.Exists(folder) && File.GetAttributes(folder).HasFlag(FileAttributes.ReparsePoint);
+        if (linked || FileIdentity.Same(folder, notTheRealOne) || FileIdentity.Same(FilePath, Path.Combine(notTheRealOne, FileName)))
+        {
+            throw new IOException($"{folder} is a link or leads to the real Startup folder, so this test copy leaves it alone. " +
+                "Remove the link, or put the settings file in another folder.");
+        }
     }
 
     /// <summary>What the shortcut starts, or null when there's no shortcut.</summary>

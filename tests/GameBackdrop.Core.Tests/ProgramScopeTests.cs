@@ -93,6 +93,22 @@ public sealed class ProgramScopeTests : IDisposable
         Assert.True(ProgramScope.Under(linked).Allows(Path.Combine(linked, "TestWindow.exe")));
     }
 
+    [Fact]
+    public void TheChooserOffersOnlyProgramsUnderTheFolderAndNoneThroughAJunction()
+    {
+        var scratch = Directory.CreateDirectory(Path.Combine(_real, "scratch")).FullName;
+        var games = Directory.CreateDirectory(Path.Combine(_real, "games")).FullName;
+        File.WriteAllBytes(Path.Combine(games, "game.exe"), []);
+        _ = Directory.CreateDirectory(Path.Combine(scratch, "fixture"));
+        var testWindow = Path.Combine(scratch, "fixture", "TestWindow.exe");
+        File.WriteAllBytes(testWindow, []);
+        File.WriteAllBytes(Path.Combine(scratch, "notes.txt"), []);
+        MakeJunction(Path.Combine(scratch, "linked"), games);
+
+        Assert.Equal([testWindow], ProgramScope.Under(scratch).ProgramsInFolder());
+        Assert.Empty(ProgramScope.Any.ProgramsInFolder());
+    }
+
     private static void MakeJunction(string at, string target)
     {
         // A junction needs no privilege, unlike a symbolic link, and .NET makes only symbolic links.

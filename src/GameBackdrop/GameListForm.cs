@@ -137,7 +137,8 @@ internal sealed class GameListForm : Form
         try
         {
             _grid.Rows.Clear();
-            foreach (var game in _model.Games)
+            // A test copy's file may list programs from elsewhere: those aren't shown, nor their icons read.
+            foreach (var game in _model.ShownGames)
             {
                 var row = _grid.Rows.Add(_icons.For(game.ExePath), game.Name, game.Enabled, game.KeepMouseInside, game.ExePath);
                 _grid.Rows[row].Tag = game.ExePath;
@@ -207,18 +208,23 @@ internal sealed class GameListForm : Form
 
     private void AddByBrowsing()
     {
+        if (_model.Programs.Folder is not null)
+        {
+            // A test copy's chooser offers only its own folder's programs: a file dialog could browse to real ones.
+            using var chooser = new OpenWindowPicker(_model, fromTestCopyFolder: true);
+            if (chooser.ShowDialog(this) != DialogResult.OK || chooser.Picked is not { } picked) return;
+            Add(picked.ExePath, DescriptionOf(picked.ExePath));
+            return;
+        }
         using var dialog = new OpenFileDialog
         {
             Title = "Add a game",
             Filter = "Programs (*.exe)|*.exe",
             CheckFileExists = true,
             DereferenceLinks = true,
-            // A test copy adds only from its own folder: start there.
-            InitialDirectory = _model.Programs.Folder ?? "",
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        // One the list will refuse isn't read either.
-        Add(dialog.FileName, _model.Programs.Allows(dialog.FileName) ? DescriptionOf(dialog.FileName) : null);
+        Add(dialog.FileName, DescriptionOf(dialog.FileName));
     }
 
     private void AddFromOpenWindows()

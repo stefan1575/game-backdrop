@@ -284,4 +284,18 @@ public sealed class GameListModelTests : IDisposable
         Assert.Equal("{ not json", File.ReadAllText(copy));
         Assert.Equal(2, Saved().Count);
     }
+
+    [Fact]
+    public void ATestCopysScreensShowOnlyTheGamesUnderItsFolder()
+    {
+        // A list from before, or one written by hand, can hold a real game's path.
+        var scratchGame = Path.Combine(_folder, "fixture", "TestWindow.exe");
+        new SettingsStore(FilePath).Save(new AppSettings { Games = [new() { ExePath = Dota }, new() { ExePath = scratchGame }] });
+
+        var model = GameListModel.Load(new SettingsStore(FilePath), Core.Games.ProgramScope.Under(_folder));
+
+        Assert.Equal(scratchGame, Assert.Single(model.ShownGames).ExePath);
+        Assert.Equal(2, model.Games.Count);
+        Assert.Equal(2, Open().ShownGames.Count);
+    }
 }
