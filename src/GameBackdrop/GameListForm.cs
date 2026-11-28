@@ -213,9 +213,12 @@ internal sealed class GameListForm : Form
             Filter = "Programs (*.exe)|*.exe",
             CheckFileExists = true,
             DereferenceLinks = true,
+            // A test copy adds only from its own folder: start there.
+            InitialDirectory = _model.Programs.Folder ?? "",
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        Add(dialog.FileName, DescriptionOf(dialog.FileName));
+        // One the list will refuse isn't read either.
+        Add(dialog.FileName, _model.Programs.Allows(dialog.FileName) ? DescriptionOf(dialog.FileName) : null);
     }
 
     private void AddFromOpenWindows()
@@ -236,6 +239,11 @@ internal sealed class GameListForm : Form
                 break;
             case AddResult.NotAFullPath:
                 MessageBox.Show(this, $"{exePath}\n\nisn't a full path to a program.", "Game Backdrop", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            case AddResult.OutsideScope:
+                _ = MessageBox.Show(this, $"{exePath}\n\nisn't in this test copy's folder, {_model.Programs.Folder}. " +
+                    "A test copy adds and changes only programs from there.",
+                    "Game Backdrop: TEST COPY", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
         }
         Reload();

@@ -13,6 +13,8 @@ public enum AddResult
     AlreadyListed,
     /// <summary>The path isn't a full path to a file.</summary>
     NotAFullPath,
+    /// <summary>A test copy's list: the exe isn't under its folder (<see cref="GameListModel.Programs"/>).</summary>
+    OutsideScope,
 }
 
 /// <summary>
@@ -34,9 +36,10 @@ public sealed class GameListModel
     // A corrupt file not yet copied aside: the first save copies it first, so it isn't lost.
     private bool _corruptFileToKeep;
 
-    private GameListModel(SettingsStore store, SettingsLoadResult loaded)
+    private GameListModel(SettingsStore store, SettingsLoadResult loaded, ProgramScope programs)
     {
         _store = store;
+        Programs = programs;
         _settings = loaded.Settings;
         LoadStatus = loaded.Status;
         LoadError = loaded.Error;
@@ -48,7 +51,12 @@ public sealed class GameListModel
     /// <see cref="LoadStatus"/>); a corrupt one is left as it is until the first change, which
     /// copies it to <c>&lt;name&gt;.corrupt-&lt;time&gt;.json</c> beside it before saving over it.
     /// </summary>
-    public static GameListModel Load(SettingsStore store) => new(store, store.Load());
+    /// <param name="programs">The programs this copy may add and act on (a test copy's folder); any if null.</param>
+    public static GameListModel Load(SettingsStore store, ProgramScope? programs = null) =>
+        new(store, store.Load(), programs ?? ProgramScope.Any);
+
+    /// <summary>The programs this list may hold and the controller may act on: any, or for a test copy only its folder's.</summary>
+    public ProgramScope Programs { get; }
 
     public SettingsLoadStatus LoadStatus { get; }
 
@@ -63,14 +71,15 @@ public sealed class GameListModel
     /// <summary>The hotkey as written in the settings (null: the default); a change to the list saves it as it is.</summary>
     public string? Hotkey => _settings.Hotkey;
 
-    /// <summary>The list as the controller matches it.</summary>
-    public GameList ToGameList() => new(_settings.Games);
+    /// <summary>The list as the controller matches it, held to <see cref="Programs"/>.</summary>
+    public GameList ToGameList() => new(_settings.Games, Programs);
 
-    /// <summary>Add a game, switched on and keeping the mouse inside.</summary>
+    /// <summary>Add a game, switched on and keeping the mouse inside. One outside <see cref="Programs"/> is refused.</summary>
     public AddResult Add(string exePath, string? displayName)
     {
         exePath = exePath.Trim();
         if (!Path.IsPathFullyQualified(exePath)) return AddResult.NotAFullPath;
+        if (!Programs.Allows(exePath)) return AddResult.OutsideScope;
         if (_settings.Games.Any(g => g.IsFor(exePath))) return AddResult.AlreadyListed;
         var entry = new GameEntry { ExePath = exePath, DisplayName = NameOrNull(displayName) };
         Commit([.. _settings.Games, entry]);

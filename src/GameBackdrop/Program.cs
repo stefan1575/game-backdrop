@@ -53,7 +53,10 @@ internal static class Program
     /// shortcut in a <c>Startup</c> folder beside that file instead, and has a scheduled task of
     /// its own, so a test run leaves the real ones alone. A launch that finds the "Always run as
     /// administrator" task runs it and exits. A second launch opens the running copy's game list
-    /// window and exits. <c>--uninstall</c> tidies up for a package manager's uninstall.
+    /// window and exits. A run with its own <c>--settings</c> file is a test copy
+    /// (<see cref="TestCopy"/>): it runs beside the real copy, with a mutex and signals of its own,
+    /// and acts only on programs under its settings file's folder. <c>--uninstall</c> tidies up for
+    /// a package manager's uninstall.
     /// </summary>
     [STAThread]
     private static int Main(string[] args)
@@ -63,18 +66,20 @@ internal static class Program
         var customSettings = SettingsPathFrom(args);
         var store = new SettingsStore(customSettings ?? SettingsStore.DefaultPath);
         var exe = Environment.ProcessPath ?? Application.ExecutablePath;
-        var quitEventName = SingleInstance.QuitEventNameFor(customSettings);
+        var testCopy = TestCopy.For(customSettings);
         if (args.Contains(UninstallFlag))
         {
-            var startupFolder = ValueOf(args, StartupFolderFlag) ?? StartupFolderFor(customSettings);
-            var taskName = ValueOf(args, TaskNameFlag) ?? ScheduledTask.NameFor(customSettings);
-            var uninstall = new Uninstall(new RunningCopy(UninstallSlice, quitEventName),
+            // The asking user's, for the elevated rerun; a test copy's are only ever its own.
+            var startupFolder = testCopy?.StartupFolder ?? ValueOf(args, StartupFolderFlag) ?? StartupShortcut.UserStartupFolder;
+            var taskName = ValueOf(args, TaskNameFlag) is { } asked && ScheduledTask.MayBeTaskOf(asked, customSettings)
+                ? asked : ScheduledTask.NameFor(customSettings);
+            var uninstall = new Uninstall(RunningCopy.For(UninstallSlice, customSettings),
                 new StartupShortcut(startupFolder, exe, ""), new ScheduledTask(ScheduledTask.Folder, taskName, exe, ""));
             return Uninstall(uninstall, exe, customSettings, startupFolder, taskName);
         }
 
         var scheduledTask = new ScheduledTask(ScheduledTask.Folder, ScheduledTask.NameFor(customSettings), exe, TaskArguments(customSettings));
-        var shortcut = StartupShortcutFor(exe, customSettings);
+        var shortcut = StartupShortcutFor(exe, testCopy);
 
         var task = new AdministratorTask(scheduledTask, exe);
         var startAtLogon = new StartAtLogon(store, shortcut, task);
@@ -85,7 +90,7 @@ internal static class Program
             return 0;
 
         // Disposed last, after the tray has put every game back: only then may a copy taking over start.
-        using var instance = SingleInstance.Claim(takeover ? TakeoverWait : TimeSpan.Zero, quitEventName);
+        using var instance = SingleInstance.Claim(takeover ? TakeoverWait : TimeSpan.Zero, customSettings);
         if (instance is null)
         {
             if (takeover)
@@ -96,7 +101,7 @@ internal static class Program
             return 0;
         }
 
-        using var tray = new TrayApplication(store, startAtLogon, always, customSettings, setUpTask: args.Contains(SetUpTaskFlag));
+        using var tray = new TrayApplication(store, startAtLogon, always, customSettings, testCopy, setUpTask: args.Contains(SetUpTaskFlag));
         // The tray app installed the UI thread's context; a second launch is answered on it.
         // Declared after the tray, so it stops (and waits out a signal in flight) before the tray
         // and its context are disposed.
@@ -164,11 +169,9 @@ internal static class Program
         return 1;
     }
 
-    private static StartupShortcut StartupShortcutFor(string exe, string? customSettings) =>
-        new(StartupFolderFor(customSettings), exe, customSettings is null ? "" : $"--settings \"{customSettings}\"");
-
-    private static string StartupFolderFor(string? customSettings) =>
-        customSettings is null ? StartupShortcut.UserStartupFolder : Path.Combine(Path.GetDirectoryName(customSettings)!, "Startup");
+    private static StartupShortcut StartupShortcutFor(string exe, TestCopy? testCopy) => testCopy is null
+        ? new(StartupShortcut.UserStartupFolder, exe, "")
+        : new(testCopy.StartupFolder, exe, $"--settings \"{testCopy.SettingsFile}\"");
 
     private static string? ValueOf(string[] args, string flag)
     {

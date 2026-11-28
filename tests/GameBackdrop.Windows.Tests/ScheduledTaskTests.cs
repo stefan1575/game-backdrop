@@ -78,4 +78,23 @@ public sealed class ScheduledTaskTests : IDisposable
         Assert.NotEqual(test, ScheduledTask.NameFor(@"C:\Temp\b\settings.json"));
         Assert.DoesNotContain('\\', test);
     }
+
+    [Fact]
+    public void AnElevatedUninstallOfATestCopyTakesOnlyATestTaskOfItsOwnFile()
+    {
+        const string settings = @"C:\Temp\a\settings.json";
+        var own = ScheduledTask.NameFor(settings);
+        // The asking user's, when the administrator's credentials are another account's.
+        var asker = "Always as administrator (OTHERPC someone)" + own[own.LastIndexOf(" test ", StringComparison.Ordinal)..];
+
+        Assert.True(ScheduledTask.MayBeTaskOf(own, settings));
+        Assert.True(ScheduledTask.MayBeTaskOf(asker, settings));
+        Assert.False(ScheduledTask.MayBeTaskOf(ScheduledTask.NameFor(null), settings));
+        Assert.False(ScheduledTask.MayBeTaskOf(ScheduledTask.NameFor(@"C:\Temp\b\settings.json"), settings));
+        Assert.False(ScheduledTask.MayBeTaskOf("Something else", settings));
+    }
+
+    [Fact]
+    public void AnElevatedUninstallOfTheRealCopyTakesTheAskingUsersTask() =>
+        Assert.True(ScheduledTask.MayBeTaskOf("Always as administrator (OTHERPC someone)", null));
 }

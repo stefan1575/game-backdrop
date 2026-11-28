@@ -39,16 +39,19 @@ null-forgiving `!`) gets through. After fixing old findings, `strict/check.ps1 -
 counts. Core may not use P/Invoke, `Microsoft.Win32` or WinForms. See `strict/README.md`.
 
 Checking the real Win32 path by hand: `tools/TestWindow` is a stand-in game (keys W windowed,
-F borderless fullscreen, R next size; or `--mode fullscreen`, `--size 1280x720`). List its exe
-in a settings file and start the app with `--settings <path>` to leave the real
-`%APPDATA%\GameBackdrop\settings.json` alone; such a run also keeps its Start at logon shortcut in
-a `Startup` folder beside that settings file, never in the real Startup folder, and its Always
-run as administrator task under its own name (`ScheduledTask.NameFor`), never the real one.
+F borderless fullscreen, R next size; or `--mode fullscreen`, `--size 1280x720`). A run with
+`--settings <path>` is a test copy (`TestCopy`): it leaves the real
+`%APPDATA%\GameBackdrop\settings.json` alone, runs beside the real copy (its own mutex and
+signals), and acts only on programs under its settings file's folder, so copy TestWindow into
+that folder and list it from there. It keeps its Start at logon shortcut in a `Startup` folder
+beside that settings file and its Always run as administrator task under its own name
+(`ScheduledTask.NameFor`), never the real ones. Its tray icon has an orange corner, and its
+tooltip and menu start with TEST COPY: use only that icon.
 
 A game running as administrator can be stood in for without a UAC prompt: run a copy of the
 app at Low integrity (`icacls <copy>\GameBackdrop.exe /setintegritylevel low`, then start it)
-beside a normal TestWindow. Windows refuses its restyle with the same access denied an elevated
-game gives a normal app, though a Low app's tray notice may not show. Start it detached
+beside a normal TestWindow under its settings folder. Windows refuses its restyle with the same
+access denied an elevated game gives a normal app, though a Low app's tray notice may not show. Start it detached
 (`cmd /c start`): a shell call that starts it directly can hang.
 
 Layout: `src/GameBackdrop.Core` (no Win32: settings, game list, classifier, placement, and the

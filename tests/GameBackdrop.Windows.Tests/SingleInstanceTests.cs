@@ -186,6 +186,111 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
+    public void TheRealCopyKeepsItsNames()
+    {
+        Assert.Equal(@"Local\GameBackdrop.SingleInstance", SingleInstance.MutexNameFor(null));
+        Assert.Equal(SingleInstance.OpenListEventName, SingleInstance.OpenListEventNameFor(null));
+        Assert.Equal(@"Local\GameBackdrop.Quit", SingleInstance.QuitEventNameFor(null));
+    }
+
+    [Fact]
+    public void EachSettingsScopeHasItsOwnMutexAndOpenListSignal()
+    {
+        const string a = @"C:\Temp\a\settings.json", b = @"C:\Temp\b\settings.json";
+
+        Assert.NotEqual(SingleInstance.MutexNameFor(null), SingleInstance.MutexNameFor(a));
+        Assert.Equal(SingleInstance.MutexNameFor(a), SingleInstance.MutexNameFor(@"c:\temp\A\SETTINGS.json"));
+        Assert.NotEqual(SingleInstance.MutexNameFor(a), SingleInstance.MutexNameFor(b));
+
+        Assert.NotEqual(SingleInstance.OpenListEventNameFor(null), SingleInstance.OpenListEventNameFor(a));
+        Assert.Equal(SingleInstance.OpenListEventNameFor(a), SingleInstance.OpenListEventNameFor(@"c:\temp\A\SETTINGS.json"));
+        Assert.NotEqual(SingleInstance.OpenListEventNameFor(a), SingleInstance.OpenListEventNameFor(b));
+    }
+
+    [Fact]
+    public void ATestCopyHoldsItsOwnMutexAndLeavesTheRealOneFree()
+    {
+        var settings = ScratchSettings();
+        using var testCopy = Held(SingleInstance.Claim(TimeSpan.Zero, settings));
+
+        // Another copy can't take the test scope: the test copy holds that very mutex...
+        Assert.False(OnOwnThread(() => Claimed(RunningCopy.For(TimeSpan.Zero, settings).TryHold())), "another copy took the test copy's scope");
+        Assert.Null(OnOwnThread(() => SingleInstance.Claim(SingleInstance.MutexNameFor(settings), SingleInstance.OpenListEventNameFor(settings), TimeSpan.Zero)));
+        // ...and not the real copy's, which another thread can still take.
+        Assert.True(OnOwnThread(RealMutexIsFree), "the test copy holds the real copy's mutex");
+    }
+
+    [Fact]
+    public void ACopyOfAnotherSettingsScopeRunsBesideTheRunningCopyAndOpensNothing()
+    {
+        // Two test scopes, never the real one: a real copy may be running on this PC.
+        using var running = Held(SingleInstance.Claim(TimeSpan.Zero, ScratchSettings()));
+        using var opened = new ManualResetEventSlim();
+        using var listening = running.OnSecondLaunch(new SynchronizationContext(), opened.Set);
+
+        Assert.True(OnOwnThread(() => Claimed(SingleInstance.Claim(TimeSpan.Zero, ScratchSettings()))), "a copy of another scope didn't run");
+        Assert.False(opened.Wait(TimeSpan.FromMilliseconds(500)), "a copy of another scope opened the running copy's list");
+    }
+
+    [Fact]
+    public void ASecondLaunchOfTheSameSettingsScopeOpensThatCopysList()
+    {
+        var settings = ScratchSettings();
+        using var running = Held(SingleInstance.Claim(TimeSpan.Zero, settings));
+        using var opened = new ManualResetEventSlim();
+        using var listening = running.OnSecondLaunch(new SynchronizationContext(), opened.Set);
+
+        Assert.Null(OnOwnThread(() => SingleInstance.Claim(TimeSpan.Zero, settings)));
+
+        Assert.True(opened.Wait(TimeSpan.FromSeconds(5)), "the running copy of that scope wasn't asked to open its list");
+    }
+
+    [Fact]
+    public void UninstallingASettingsScopeWaitsForThatScopesCopyOnly()
+    {
+        using var other = Held(SingleInstance.Claim(TimeSpan.Zero, ScratchSettings()));
+
+        Assert.True(OnOwnThread(() => Claimed(RunningCopy.For(TimeSpan.Zero, ScratchSettings()).TryHold())), "it waited for another scope's copy");
+    }
+
+    /// <summary>
+    /// Whether this thread can take the real copy's mutex (and lets it go at once). Held by
+    /// someone else only when a real copy runs on this PC: then it says so only if one does.
+    /// </summary>
+    private static bool RealMutexIsFree()
+    {
+        if (!Mutex.TryOpenExisting(SingleInstance.MutexName, out var mutex)) return true;
+        using (mutex)
+        {
+            bool taken;
+            try
+            {
+                taken = mutex.WaitOne(0);
+            }
+            catch (AbandonedMutexException)
+            {
+                taken = true;
+            }
+            if (taken)
+            {
+                mutex.ReleaseMutex();
+                return true;
+            }
+            return System.Diagnostics.Process.GetProcessesByName("GameBackdrop").Length > 0;
+        }
+    }
+
+    private static SingleInstance Held(SingleInstance? guard) => guard ?? throw new InvalidOperationException("Not acquired.");
+
+    /// <summary>Whether the guard was had, let go on the thread that took it.</summary>
+    private static bool Claimed(IDisposable? guard)
+    {
+        using (guard) return guard is not null;
+    }
+
+    private static string ScratchSettings() => Path.Combine(Path.GetTempPath(), $"GameBackdrop.Tests.{Guid.NewGuid():N}", "settings.json");
+
+    [Fact]
     public void A_copy_of_another_scope_is_not_asked_to_quit()
     {
         using var quitAsked = new ManualResetEventSlim();

@@ -91,7 +91,8 @@ internal sealed class OpenWindowPicker : Form
         _images.Images.Clear();
         foreach (var window in OpenWindows.List())
         {
-            if (_model.Games.Any(g => g.IsFor(window.ExePath))) continue;
+            // A test copy's picker shows only its own folder's programs: no real window's title or path is painted.
+            if (!_model.Programs.Allows(window.ExePath) || _model.Games.Any(g => g.IsFor(window.ExePath))) continue;
             _images.Images.Add(_icons.For(window.ExePath));
             _list.Items.Add(new ListViewItem([window.Title, window.ExePath], _images.Images.Count - 1) { Tag = window });
         }

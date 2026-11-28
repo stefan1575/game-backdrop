@@ -40,8 +40,27 @@ public sealed class ScheduledTask(string folder, string name, string exePath, st
     {
         var user = $"{Environment.UserDomainName} {Environment.UserName}";
         if (customSettings is null) return $"Always as administrator ({user})";
+        return $"Always as administrator ({user}){TestSuffixFor(customSettings)}";
+    }
+
+    /// <summary>
+    /// Whether <paramref name="name"/>, passed to an elevated <c>--uninstall</c> as the asking
+    /// user's task, may be that run's task: any name for the real app; for a run with its own
+    /// <c>--settings</c> file only a test task of that same file (whoever's), so a test copy never
+    /// deletes the real task.
+    /// </summary>
+    public static bool MayBeTaskOf(string name, string? customSettings)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return customSettings is null
+            || (name.StartsWith("Always as administrator (", StringComparison.Ordinal)
+                && name.EndsWith(")" + TestSuffixFor(customSettings), StringComparison.Ordinal));
+    }
+
+    private static string TestSuffixFor(string customSettings)
+    {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(customSettings.ToUpperInvariant()));
-        return $"Always as administrator ({user}) test {Convert.ToHexString(hash, 0, 4)}";
+        return $" test {Convert.ToHexString(hash, 0, 4)}";
     }
 
     public string Name => name;
