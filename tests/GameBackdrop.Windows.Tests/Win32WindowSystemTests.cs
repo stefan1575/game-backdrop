@@ -66,6 +66,41 @@ public sealed class Win32WindowSystemTests : IDisposable
         Assert.True(reopened.Style.HasCaption);
     }
 
+    // Restyling a game and putting it back are the app's main flows, so these read the window
+    // back with GetWindowLongPtr and GetWindowRect, not through the port under test.
+    [Fact]
+    public void SetFrameGivesTheWindowExactlyTheBorderlessStyleAndRect()
+    {
+        var original = RawFrame(_hwnd);
+        var borderless = new WindowFrame(original.Style.Borderless(), Rect.FromPosition(original.Outer.Left + 20, original.Outer.Top + 30, new Size(640, 480)));
+        Assert.NotEqual(original.Style, borderless.Style);
+
+        Assert.Equal(ChangeResult.Ok, _windows.SetFrame(new WindowHandle(_hwnd), borderless));
+
+        Assert.Equal(borderless, RawFrame(_hwnd));
+    }
+
+    [Fact]
+    public void SetFrameWithTheFrameReadBeforePutsTheStyleAndRectBack()
+    {
+        var handle = new WindowHandle(_hwnd);
+        var original = RawFrame(_hwnd);
+        var borderless = new WindowFrame(original.Style.Borderless(), Rect.FromPosition(original.Outer.Left + 20, original.Outer.Top + 30, new Size(640, 480)));
+        Assert.Equal(ChangeResult.Ok, _windows.SetFrame(handle, borderless));
+        Assert.NotEqual(original, RawFrame(_hwnd));
+
+        Assert.Equal(ChangeResult.Ok, _windows.SetFrame(handle, original));
+
+        Assert.Equal(original, RawFrame(_hwnd));
+    }
+
+    private static WindowFrame RawFrame(nint hwnd)
+    {
+        Assert.True(GetWindowRect(hwnd, out var rect));
+        var style = new WindowStyle((uint)GetWindowLongPtr(hwnd, GWL_STYLE), (uint)GetWindowLongPtr(hwnd, GWL_EXSTYLE));
+        return new WindowFrame(style, new Rect(rect.Left, rect.Top, rect.Right, rect.Bottom));
+    }
+
     [Fact]
     public void An_open_window_is_listed_once_with_its_title_and_exe_and_the_app_s_own_windows_are_not()
     {
@@ -613,7 +648,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     private const int SW_HIDE = 0, SW_MINIMIZE = 6, SW_RESTORE = 9;
-    private const int GWL_EXSTYLE = -20;
+    private const int GWL_STYLE = -16, GWL_EXSTYLE = -20;
     private const uint GW_HWNDNEXT = 2;
     private const uint WS_EX_TOPMOST = 0x8, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
     private const uint WM_KEYDOWN = 0x0100;
