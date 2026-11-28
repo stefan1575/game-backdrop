@@ -63,10 +63,12 @@ pwsh -NoProfile -File tools/safe-run.ps1 stop      # always, also after a failur
 pwsh -NoProfile -File tools/proof.ps1 -Pr <n> <files...>
 ```
 
-`start` builds, switches to desktop 2 and starts a scratch copy of the app whose only game is a
-scratch TestWindow; drive them from there. `capture` saves only our own pixels (`monitor` only
-while the backdrop covers it). `stop` quits that copy through its own quit signal, closes
-TestWindow, deletes the scratch folder and switches back. `proof.ps1` commits the pictures to
+`start`, run from desktop 1, builds, switches to desktop 2 and starts a scratch copy of the app
+whose only game is a scratch TestWindow; drive them from there. `capture` never copies the
+screen: it prints our own windows from their own pixels (`monitor` draws the game on black, as
+the backdrop shows it). `stop` quits that copy through its own quit signal (never killing it),
+closes TestWindow, switches back to desktop 1 and deletes the scratch folder; whatever it
+couldn't finish, it keeps for the next `stop`. `proof.ps1` commits the pictures to
 `pr-<n>/` on the orphan branch `evidence` (one folder per PR; its `harness/` has older
 scenarios) without touching your checkout, and prints the PR's Markdown. A game running as
 administrator needs a UAC prompt only Stefan can answer: ask him.

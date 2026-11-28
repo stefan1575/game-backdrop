@@ -8,21 +8,28 @@ copy, the real settings, the real Startup folder and the real scheduled task alo
   safe-run.ps1 capture -Out <png> -Of game|app|monitor      a picture of only our own pixels
   safe-run.ps1 stop                                          quit, close, clean up, back to desktop 1
 
-`start` builds the app (publish) and TestWindow, copies both into a scratch folder, writes a
-settings file there listing only that TestWindow copy (with a hotkey of its own), switches to the
-next virtual desktop (Ctrl+Win+Right, confirmed in the registry), starts the app with
+`start` runs only from virtual desktop 1. It builds the app (publish) and TestWindow, copies both
+into a scratch folder, writes a settings file there listing only that TestWindow copy (with a
+hotkey of its own), switches to desktop 2 (Ctrl+Win+Right, confirmed against the registry's
+desktop list), starts the app with
 `--settings <scratch>\settings.json` detached and then TestWindow. A copy with its own settings
 file has its own single-instance mutex and signals, so it runs beside the real copy. Drive it
-from there; run `stop` when done. A `start` that fails part way stops what it started.
+from there; run `stop` when done. A `start` that fails part way stops what it started; a `start`
+while a run is going is refused and leaves that run alone.
 
-`stop` asks that copy to quit through its own quit signal (it puts its game back first), closes
-TestWindow, deletes the scratch folder and switches back to the desktop it started from
-(Ctrl+Win+Left, confirmed). It warns if the run left its own scheduled task behind (turning on
+`stop` asks that copy to quit through its own quit signal (it puts its game back first) and
+waits; it never kills it, since a copy that can't put its game back stays up on purpose. It
+closes TestWindow, switches back to the desktop it started from (each switch confirmed) and
+deletes the scratch folder. Whatever it couldn't finish stays in the state file, so running
+`stop` again picks up there. It warns if the run left its own scheduled task behind (turning on
 "Always run as administrator" needs a UAC prompt only Stefan can answer).
 
-`capture` never shows another program: `game` and `app` print one of our windows from its own
-pixels (PrintWindow); `monitor` copies the game's monitor from the screen only when every sampled
-point on it is the app's backdrop or the game.
+A saved process is used (signalled, closed or captured) only while its path and start time still
+match the one this run started, so a reused process id never reaches another program.
+
+`capture` never shows another program, because it never copies the screen: `game` and `app`
+print one of our windows from its own pixels (PrintWindow); `monitor` is the game's monitor as
+the backdrop shows it, a black canvas with the game's own pixels at its place on that monitor.
 #>
 [CmdletBinding()]
 param(
@@ -53,7 +60,6 @@ namespace SafeRun
     public static class Native
     {
         [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
-        [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
         [StructLayout(LayoutKind.Sequential)] public struct MONITORINFO { public int cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; }
         private delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
 
@@ -65,8 +71,6 @@ namespace SafeRun
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, System.Text.StringBuilder text, int max);
         [DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
-        [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(POINT point);
-        [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
         [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
         [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
@@ -115,15 +119,6 @@ namespace SafeRun
             return new[] { r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top };
         }
 
-        /// <summary>The process owning the top-level window under this screen point.</summary>
-        public static uint OwnerAt(int x, int y)
-        {
-            var root = GetAncestor(WindowFromPoint(new POINT { X = x, Y = y }), 2);
-            uint pid;
-            GetWindowThreadProcessId(root, out pid);
-            return pid;
-        }
-
         /// <summary>Paint the window from its own pixels (PW_RENDERFULLCONTENT) into hdc, whatever is over it.</summary>
         public static bool Print(IntPtr h, IntPtr hdc) { return PrintWindow(h, hdc, 2); }
     }
@@ -148,14 +143,25 @@ function Save-Window([IntPtr]$window, [string]$path) {
     finally { $bitmap.Dispose() }
 }
 
-function Save-Screen([int[]]$r, [string]$path) {
-    $bitmap = [Drawing.Bitmap]::new($r[2], $r[3])
+# The monitor as the backdrop shows it: black, with the window's own pixels at its place. No screen copy.
+function Save-OnBlack([IntPtr]$window, [int[]]$monitor, [string]$path) {
+    $r = [SafeRun.Native]::RectOf($window)
+    $canvas = [Drawing.Bitmap]::new($monitor[2], $monitor[3])
+    $own = [Drawing.Bitmap]::new($r[2], $r[3])
     try {
-        $g = [Drawing.Graphics]::FromImage($bitmap)
-        try { $g.CopyFromScreen($r[0], $r[1], 0, 0, $bitmap.Size) } finally { $g.Dispose() }
-        $bitmap.Save($path, [Drawing.Imaging.ImageFormat]::Png)
+        $g = [Drawing.Graphics]::FromImage($own)
+        $hdc = $g.GetHdc()
+        try { $printed = [SafeRun.Native]::Print($window, $hdc) } finally { $g.ReleaseHdc($hdc); $g.Dispose() }
+        if (-not $printed) { throw 'PrintWindow failed.' }
+        $g = [Drawing.Graphics]::FromImage($canvas)
+        try {
+            $g.Clear([Drawing.Color]::Black)
+            $g.DrawImageUnscaled($own, $r[0] - $monitor[0], $r[1] - $monitor[1])
+        }
+        finally { $g.Dispose() }
+        $canvas.Save($path, [Drawing.Imaging.ImageFormat]::Png)
     }
-    finally { $bitmap.Dispose() }
+    finally { $own.Dispose(); $canvas.Dispose() }
 }
 
 function Get-CurrentDesktop {
@@ -164,17 +170,58 @@ function Get-CurrentDesktop {
     ([guid]::new([byte[]]$bytes)).ToString()
 }
 
-# Ctrl+Win+Right / Left, then wait for the registry to name another desktop.
+# The virtual desktops in order, desktop 1 first.
+function Get-DesktopIds {
+    $bytes = [byte[]](Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops').VirtualDesktopIDs
+    if (-not $bytes -or $bytes.Length % 16) { throw 'No VirtualDesktopIDs in the registry: is there more than one virtual desktop?' }
+    @(for ($i = 0; $i -lt $bytes.Length; $i += 16) { ([guid]::new([byte[]]$bytes[$i..($i + 15)])).ToString() })
+}
+
+# Ctrl+Win+Right / Left, then wait for the registry to name the desktop next to this one that way.
 function Switch-Desktop([ValidateSet('Right', 'Left')][string]$Direction) {
+    $ids = Get-DesktopIds
     $before = Get-CurrentDesktop
+    $at = [array]::IndexOf($ids, $before)
+    $target = if ($Direction -eq 'Right') { $at + 1 } else { $at - 1 }
+    if ($at -lt 0 -or $target -lt 0 -or $target -ge $ids.Count) { throw "No desktop to the $Direction of $before." }
     $arrow = if ($Direction -eq 'Right') { 0x27 } else { 0x25 }
     [SafeRun.Native]::Keys([byte[]](0xA2, 0x5B, $arrow))
     for ($i = 0; $i -lt 40; $i++) {
         Start-Sleep -Milliseconds 50
         $now = Get-CurrentDesktop
-        if ($now -ne $before) { return $now }
+        if ($now -eq $ids[$target]) { return $now }
+        if ($now -ne $before) { throw "Ctrl+Win+$Direction went to $now, not desktop $($target + 1) ($($ids[$target]))." }
     }
     throw "Ctrl+Win+$Direction didn't change the virtual desktop (still $before)."
+}
+
+# One confirmed switch at a time until the registry names this desktop.
+function Restore-Desktop([string]$id) {
+    for ($i = 0; $i -lt 5; $i++) {
+        $ids = Get-DesktopIds
+        $want = [array]::IndexOf($ids, $id)
+        if ($want -lt 0) { throw "Desktop $id is gone." }
+        $at = [array]::IndexOf($ids, (Get-CurrentDesktop))
+        if ($at -eq $want) { return }
+        $null = Switch-Desktop $(if ($at -gt $want) { 'Left' } else { 'Right' })
+    }
+    throw "Couldn't get back to desktop $id."
+}
+
+# The process this run started, only while its path and start time still match: a reused id is someone else's.
+function Get-OwnProcess($saved) {
+    if (-not $saved) { return $null }
+    $p = Get-Process -Id $saved.pid -ErrorAction SilentlyContinue
+    if (-not $p) { return $null }
+    try { $same = $p.Path -eq $saved.path -and $p.StartTime.ToUniversalTime().Ticks -eq [long]$saved.started }
+    catch { return $null }
+    if ($same) { $p } else { $null }
+}
+
+function Get-StartedProcess([Diagnostics.Process]$p) {
+    $p.Refresh()
+    if ($p.HasExited) { throw "$($p.StartInfo.FileName) exited at once (code $($p.ExitCode))." }
+    [ordered]@{ pid = $p.Id; path = $p.Path; started = $p.StartTime.ToUniversalTime().Ticks }
 }
 
 # The app's names for a settings scope: SingleInstance.QuitEventNameFor and ScheduledTask.NameFor.
@@ -209,10 +256,13 @@ function Find-Dotnet {
 }
 
 function Start-SafeRun {
-    if (Read-State) { throw "A safe run is already going (state in $stateFile). Run: safe-run.ps1 stop" }
+    $ids = Get-DesktopIds
+    $here = Get-CurrentDesktop
+    if ($ids.Count -lt 2) { throw 'The safe run needs a virtual desktop 2.' }
+    if ($here -ne $ids[0]) { throw "Run start from virtual desktop 1 ($($ids[0])); this is desktop $([array]::IndexOf($ids, $here) + 1) ($here)." }
     if (Test-Path $scratch) { Remove-Item $scratch -Recurse -Force }
     $null = New-Item -ItemType Directory $scratch
-    $state = [ordered]@{ settings = $settingsFile; startDesktop = $null; desktop = $null; appPid = $null; gamePid = $null }
+    $state = [ordered]@{ settings = $settingsFile; startDesktop = $null; desktop = $null; app = $null; game = $null }
     Write-State $state
 
     $dotnet = Find-Dotnet
@@ -230,23 +280,27 @@ function Start-SafeRun {
     @{ hotkey = $hotkey; games = @(@{ exePath = $gameExe; displayName = 'TestWindow'; enabled = $true; keepMouseInside = $true }) } |
         ConvertTo-Json -Depth 4 | Set-Content $settingsFile -Encoding utf8
 
+    # Kept until stop confirms the return, so a failed switch back can be retried.
     $state.startDesktop = Get-CurrentDesktop
     Write-State $state
+    if ($state.startDesktop -ne $ids[0]) { throw "Left desktop 1 during the build (now $($state.startDesktop)); not starting." }
     $state.desktop = Switch-Desktop Right
     Write-State $state
-    Write-Host "safe-run: on desktop $($state.desktop) (from $($state.startDesktop))"
+    if ($state.desktop -ne $ids[1]) { throw "On $($state.desktop), not desktop 2 ($($ids[1])); not starting." }
+    Write-Host "safe-run: on desktop 2 ($($state.desktop)), from desktop 1 ($($state.startDesktop))"
 
     # Detached (ShellExecute, no inherited handles), so this shell doesn't wait on it.
-    $state.appPid = (Start-Process $appExe -ArgumentList '--settings', "`"$settingsFile`"" -PassThru).Id
-    if (-not $state.appPid) { throw 'The test copy of the app did not start.' }
+    $app = Start-Process $appExe -ArgumentList '--settings', "`"$settingsFile`"" -PassThru
+    if (-not $app) { throw 'The test copy of the app did not start.' }
+    $state.app = Get-StartedProcess $app
     Write-State $state
 
     $gameArgs = @($TestWindowArgs -split ' ' | Where-Object { $_ })
     $game = if ($gameArgs) { Start-Process $gameExe -ArgumentList $gameArgs -PassThru } else { Start-Process $gameExe -PassThru }
-    $state.gamePid = $game.Id
+    $state.game = Get-StartedProcess $game
     Write-State $state
 
-    Write-Host "safe-run: app (pid $($state.appPid)) runs with --settings $settingsFile; TestWindow (pid $($state.gamePid)) is its only game."
+    Write-Host "safe-run: app (pid $($state.app.pid)) runs with --settings $settingsFile; TestWindow (pid $($state.game.pid)) is its only game."
     Write-Host 'safe-run: TestWindow keys: W windowed, F borderless fullscreen, R next size. Stop with: safe-run.ps1 stop'
 }
 
@@ -256,45 +310,57 @@ function Stop-SafeRun {
         Write-Host 'safe-run: no safe run is going.'
         return
     }
-    $problems = @()
+    # What's left goes back into the state file, so running stop again picks up there.
+    $unfinished = @()
 
-    if ($state.appPid -and (Get-Process -Id $state.appPid -ErrorAction SilentlyContinue)) {
-        # Its own quit signal: it puts its game back, then exits. Never the real copy's.
-        $quit = $null
-        if ([Threading.EventWaitHandle]::TryOpenExisting((Get-QuitEventName $state.settings), [ref]$quit)) {
-            $null = $quit.Set()
-            $quit.Dispose()
+    if ($state.app) {
+        $app = Get-OwnProcess $state.app
+        if ($app) {
+            # Its own quit signal: it puts its game back, then exits. Never the real copy's.
+            $quit = $null
+            if ([Threading.EventWaitHandle]::TryOpenExisting((Get-QuitEventName $state.settings), [ref]$quit)) {
+                $null = $quit.Set()
+                $quit.Dispose()
+            }
+            # Never killed: a copy that can't put its game back stays up on purpose.
+            if (-not $app.WaitForExit(30000)) {
+                $unfinished += "The test copy (pid $($app.Id)) hasn't quit after 30 s; it stays up when it can't put its game back. See its tray notice, then run stop again."
+            }
         }
-        $app = Get-Process -Id $state.appPid -ErrorAction SilentlyContinue
-        if ($app -and -not $app.WaitForExit(30000)) {
-            $problems += 'The test copy did not quit within 30 s; it was killed, so it may not have put TestWindow back.'
-            $app.Kill()
-            $null = $app.WaitForExit(5000)
-        }
+        if (-not $unfinished) { $state.app = $null; Write-State $state }
     }
-    if ($state.gamePid -and ($game = Get-Process -Id $state.gamePid -ErrorAction SilentlyContinue)) {
-        $null = $game.CloseMainWindow()
-        if (-not $game.WaitForExit(5000)) { $game.Kill(); $null = $game.WaitForExit(5000) }
+
+    if ($state.game) {
+        $game = Get-OwnProcess $state.game
+        if ($game) {
+            $null = $game.CloseMainWindow()
+            if (-not $game.WaitForExit(5000)) { $game.Kill(); $null = $game.WaitForExit(5000) }
+        }
+        $state.game = $null
+        Write-State $state
     }
 
     if (Get-ScheduledTask -TaskPath '\Game Backdrop\' -TaskName (Get-TaskName $state.settings) -ErrorAction SilentlyContinue) {
-        $problems += "The run left its own task '\Game Backdrop\$(Get-TaskName $state.settings)' (not the real one); removing it needs administrator."
+        Write-Warning "safe-run: the run left its own task '\Game Backdrop\$(Get-TaskName $state.settings)' (not the real one); removing it needs administrator."
     }
 
-    if ($state.desktop) {
+    if ($state.startDesktop) {
         try {
-            for ($i = 0; $i -lt 3 -and (Get-CurrentDesktop) -ne $state.startDesktop; $i++) { $null = Switch-Desktop Left }
-            if ((Get-CurrentDesktop) -ne $state.startDesktop) { $problems += "Couldn't get back to desktop $($state.startDesktop)." }
-            else { Write-Host "safe-run: back on desktop $($state.startDesktop)" }
+            Restore-Desktop $state.startDesktop
+            Write-Host "safe-run: back on desktop $($state.startDesktop)"
+            $state.startDesktop = $null
+            $state.desktop = $null
+            Write-State $state
         }
-        catch { $problems += $_.Exception.Message }
+        catch { $unfinished += "Not back on desktop $($state.startDesktop): $($_.Exception.Message) Run stop again." }
     }
 
-    try { Remove-Item $scratch -Recurse -Force } catch { $problems += "Couldn't delete ${scratch}: $($_.Exception.Message)" }
-    if ($problems) {
-        $problems | ForEach-Object { Write-Warning "safe-run: $_" }
-        throw 'safe-run: stopped, with the problems above.'
+    if ($unfinished) {
+        $unfinished | ForEach-Object { Write-Warning "safe-run: $_" }
+        throw "safe-run: not stopped yet; what's left is in $stateFile."
     }
+    try { Remove-Item $scratch -Recurse -Force }
+    catch { throw "safe-run: stopped, but couldn't delete ${scratch}: $($_.Exception.Message)" }
     Write-Host 'safe-run: stopped; the scratch folder is gone.'
 }
 
@@ -303,33 +369,26 @@ function Save-Capture {
     if (-not $state) { throw 'No safe run is going. Run: safe-run.ps1 start' }
     if (-not $Out) { throw 'capture needs -Out <file.png>.' }
     $out = [IO.Path]::GetFullPath($Out)
-    $game = @([SafeRun.Native]::WindowsOf([uint32[]]@($state.gamePid)) | Sort-Object { $r = [SafeRun.Native]::RectOf($_); -($r[2] * $r[3]) })
+    $gameProcess = Get-OwnProcess $state.game
+    $appProcess = Get-OwnProcess $state.app
+    $game = if ($gameProcess) { @([SafeRun.Native]::WindowsOf([uint32[]]@($gameProcess.Id)) | Sort-Object { $r = [SafeRun.Native]::RectOf($_); -($r[2] * $r[3]) }) } else { @() }
     switch ($Of) {
         'game' {
             if (-not $game) { throw 'TestWindow has no visible window.' }
             Save-Window $game[0] $out
         }
         'app' {
-            $windows = [SafeRun.Native]::WindowsOf([uint32[]]@($state.appPid))
+            if (-not $appProcess) { throw 'The test copy of the app is not running.' }
+            $windows = [SafeRun.Native]::WindowsOf([uint32[]]@($appProcess.Id))
             $pick = if ($Title) { $windows | Where-Object { [SafeRun.Native]::TitleOf($_) -like "*$Title*" } }
                 else { $windows | Where-Object { ([SafeRun.Native]::RectOf($_) -join ',') -ne ([SafeRun.Native]::MonitorOf($_) -join ',') } }
             $pick = @($pick)
-            if (-not $pick) { throw 'The app has no such visible window (the tray menu is not one: capture it with -Of monitor only while the backdrop covers that monitor).' }
+            if (-not $pick) { throw 'The app has no such visible window (the tray menu is not one).' }
             Save-Window $pick[0] $out
         }
         'monitor' {
             if (-not $game) { throw 'TestWindow has no visible window.' }
-            $monitor = [SafeRun.Native]::MonitorOf($game[0])
-            $ours = @([uint32]$state.appPid, [uint32]$state.gamePid)
-            foreach ($fx in 0.01, 0.25, 0.5, 0.75, 0.99) {
-                foreach ($fy in 0.01, 0.25, 0.5, 0.75, 0.99) {
-                    $x = $monitor[0] + [int]($monitor[2] * $fx)
-                    $y = $monitor[1] + [int]($monitor[3] * $fy)
-                    $owner = [SafeRun.Native]::OwnerAt($x, $y)
-                    if ($ours -notcontains $owner) { throw "Not capturing the monitor: ($x, $y) shows process $owner, not the app or TestWindow. Is the backdrop up?" }
-                }
-            }
-            Save-Screen $monitor $out
+            Save-OnBlack $game[0] ([SafeRun.Native]::MonitorOf($game[0])) $out
         }
     }
     Write-Host "safe-run: saved $out"
@@ -337,6 +396,8 @@ function Save-Capture {
 
 switch ($Command) {
     'start' {
+        # Refused before the cleanup below, which only ever stops what this start began.
+        if (Read-State) { throw "A safe run is already going (state in $stateFile). Run: safe-run.ps1 stop" }
         try { Start-SafeRun }
         catch {
             $failure = $_
