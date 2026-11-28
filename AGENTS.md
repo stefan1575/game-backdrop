@@ -43,7 +43,9 @@ F borderless fullscreen, R next size; or `--mode fullscreen`, `--size 1280x720`)
 in a settings file and start the app with `--settings <path>` to leave the real
 `%APPDATA%\GameBackdrop\settings.json` alone; such a run also keeps its Start at logon shortcut in
 a `Startup` folder beside that settings file, never in the real Startup folder, and its Always
-run as administrator task under its own name (`ScheduledTask.NameFor`), never the real one.
+run as administrator task under its own name (`ScheduledTask.NameFor`), never the real one. It
+acts on and shows only programs inside that settings file's folder (`ProgramScope`), so copy
+TestWindow into that folder before listing it.
 
 A game running as administrator can be stood in for without a UAC prompt: run a copy of the
 app at Low integrity (`icacls <copy>\GameBackdrop.exe /setintegritylevel low`, then start it)
