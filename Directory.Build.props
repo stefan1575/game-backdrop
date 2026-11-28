@@ -3,12 +3,32 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- Target .NET 10 (LTS). Roll forward so the build also runs where only a newer runtime
          is installed (the local SDK is 11); the published exe is self-contained either way. -->
     <RollForward>Major</RollForward>
     <!-- Symbols inside each assembly, so the published app is one .exe and its crash dialog
          still has line numbers. -->
     <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <!-- Strict rules (see strict/README.md): every .NET analyzer and every IDE style rule runs as a
+       warning. Their findings are gated by strict/baseline.json (strict/check.ps1), which can only
+       shrink; compiler warnings (CS*, nullable included) still fail the build, through
+       StrictCompilerWarnings in Directory.Build.targets. -->
+  <PropertyGroup>
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <AnalysisLevelStyle>latest-all</AnalysisLevelStyle>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- IDE0005 (unnecessary using) only runs when the compiler processes documentation comments.
+       strict/check.ps1 builds a second time with -p:StrictDocs=true, into bin/StrictDocs and
+       obj/StrictDocs so the real outputs stay as they are, and takes only IDE0005 from that pass;
+       its CS1591 and other doc-comment warnings aren't gated (Directory.Build.targets). -->
+  <PropertyGroup Condition="'$(StrictDocs)' == 'true'">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <OutputPath>bin\StrictDocs\</OutputPath>
+    <IntermediateOutputPath>obj\StrictDocs\</IntermediateOutputPath>
   </PropertyGroup>
 </Project>
