@@ -4,6 +4,7 @@ namespace GameBackdrop;
 internal sealed class ExeIcons(int size) : IDisposable
 {
     private readonly Dictionary<string, Bitmap> _icons = new(StringComparer.OrdinalIgnoreCase);
+    private Bitmap? _generic;
 
     /// <summary>The exe's own icon, or the generic program icon if it has none or can't be read (moved, deleted).</summary>
     public Bitmap For(string exePath)
@@ -26,6 +27,9 @@ internal sealed class ExeIcons(int size) : IDisposable
         }
     }
 
+    /// <summary>The generic program icon, read from no exe.</summary>
+    public Bitmap Generic => _generic ??= GenericIcon();
+
     private Bitmap GenericIcon()
     {
         using var generic = SystemIcons.Application.ToBitmap();
@@ -35,6 +39,8 @@ internal sealed class ExeIcons(int size) : IDisposable
     public void Dispose()
     {
         foreach (var bitmap in _icons.Values) bitmap.Dispose();
+        _generic?.Dispose();
+        _generic = null;
         _icons.Clear();
     }
 }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using GameBackdrop.Core.Games;
 using GameBackdrop.Core.Settings;
 
 namespace GameBackdrop;
@@ -7,7 +8,8 @@ namespace GameBackdrop;
 /// The game list window: each game with its icon and name, its two switches, and the buttons to
 /// add (by browsing to an exe or from the windows open now), rename and remove. Every change goes
 /// through the <see cref="GameListModel"/>, which saves it at once; the grid is then redrawn from
-/// the model, so it always shows what the file holds.
+/// the model, so it always shows what the file holds. In a test copy, a game outside its folder
+/// shows <see cref="ProgramScope.OutsideRowText"/> and the generic icon, not its path or own icon.
 /// </summary>
 internal sealed class GameListForm : Form
 {
@@ -139,7 +141,9 @@ internal sealed class GameListForm : Form
             _grid.Rows.Clear();
             foreach (var game in _model.Games)
             {
-                var row = _grid.Rows.Add(_icons.For(game.ExePath), game.Name, game.Enabled, game.KeepMouseInside, game.ExePath);
+                var inScope = _model.Scope.Allows(game.ExePath);
+                var row = _grid.Rows.Add(inScope ? _icons.For(game.ExePath) : _icons.Generic,
+                    game.Name, game.Enabled, game.KeepMouseInside, _model.ProgramText(game));
                 _grid.Rows[row].Tag = game.ExePath;
             }
             Select(selected, column);
@@ -214,8 +218,11 @@ internal sealed class GameListForm : Form
             CheckFileExists = true,
             DereferenceLinks = true,
         };
+        // A test copy starts in its own folder, the only one it takes programs from.
+        if (_model.Scope.Folder is { } folder) dialog.InitialDirectory = folder;
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        Add(dialog.FileName, DescriptionOf(dialog.FileName));
+        var exe = dialog.FileName;
+        Add(exe, _model.Scope.Allows(exe) ? DescriptionOf(exe) : null);
     }
 
     private void AddFromOpenWindows()
@@ -234,6 +241,9 @@ internal sealed class GameListForm : Form
             case AddResult.AlreadyListed:
                 MessageBox.Show(this, $"{exePath}\n\nis already on the list.", "Game Backdrop", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 break;
+            case AddResult.OutsideScope:
+                _ = MessageBox.Show(this, ProgramScope.RefusedMessage, "Game Backdrop", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             case AddResult.NotAFullPath:
                 MessageBox.Show(this, $"{exePath}\n\nisn't a full path to a program.", "Game Backdrop", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;

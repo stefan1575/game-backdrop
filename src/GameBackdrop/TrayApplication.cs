@@ -40,7 +40,7 @@ internal sealed class TrayApplication : ApplicationContext
     /// <param name="settingsArgument">The <c>--settings</c> path the app was started with, if
     /// any, so the elevated copy uses the same file.</param>
     /// <param name="testCopy">Set for a copy with its own <c>--settings</c> file: its icon,
-    /// tooltip and menu say it's a test copy.</param>
+    /// tooltip and menu say it's a test copy, and it acts on and shows only programs inside its folder.</param>
     /// <param name="setUpTask">This is the elevated copy that a copy turning on "Always run as
     /// administrator" started: set the task up.</param>
     public TrayApplication(SettingsStore settings, StartAtLogon startAtLogon, AlwaysAsAdministrator always,
@@ -51,7 +51,7 @@ internal sealed class TrayApplication : ApplicationContext
         // the controller starts (and may get events) before that.
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
 
-        _games = GameListModel.Load(settings);
+        _games = GameListModel.Load(settings, TestCopy.ScopeOf(testCopy));
         _windows = new Win32WindowSystem();
         _controller = new BackdropController(_windows, _games.ToGameList());
         // Each saved change reaches the running controller at once: a game switched off or
