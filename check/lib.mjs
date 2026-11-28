@@ -138,6 +138,8 @@ export async function withLock(lockDir, work, { onWait = () => {}, pollMs = 500 
     }
 }
 
+// A build's warnings (the baseline gates those) and its "0 Error(s)" are not causes.
+const notCause = /: warning [A-Z]+\d+:|^\s*0 (Error|Warning)\(s\)$/i;
 const causePattern = /\berror\b|\bfailed\b|\bfailure\b|Error Message|Assert\.|Expected:|Actual:|^\s*strict:|^\s+[\w./-]+:\d+$/i;
 
 /**
@@ -147,7 +149,7 @@ const causePattern = /\berror\b|\bfailed\b|\bfailure\b|Error Message|Assert\.|Ex
 export function causeLines(output, max) {
     const lines = output.split(/\r?\n/).map(l => l.trimEnd()).filter(Boolean);
     const seen = new Set();
-    const causes = lines.filter(l => causePattern.test(l) && !seen.has(l) && seen.add(l));
+    const causes = lines.filter(l => causePattern.test(l) && !notCause.test(l) && !seen.has(l) && seen.add(l));
     if (causes.length === 0) return lines.slice(-max);
     return causes.length <= max ? causes : [...causes.slice(0, max - 1), `... and ${causes.length - max + 1} more, above`];
 }

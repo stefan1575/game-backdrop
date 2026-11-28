@@ -170,6 +170,8 @@ test('the failure summary keeps the causes, or the last lines', () => {
     const output = ['Restoring', 'a.cs(3,1): error CS1002: ; expected', 'noise', 'Build FAILED.', 'a.cs(3,1): error CS1002: ; expected'].join('\n');
     assert.deepEqual(causeLines(output, 10), ['a.cs(3,1): error CS1002: ; expected', 'Build FAILED.']);
     assert.deepEqual(causeLines('one\ntwo\nthree', 2), ['two', 'three']);
+    const strict = ['x.cs(1,1): warning CA1806: does not use the error code', '    0 Error(s)', 'strict: failed.'].join('\n');
+    assert.deepEqual(causeLines(strict, 10), ['strict: failed.']);
     const many = Array.from({ length: 50 }, (_, i) => `error ${i}`).join('\n');
     const kept = causeLines(many, 40);
     assert.equal(kept.length, 40);
