@@ -68,6 +68,8 @@ const affectsNoCheck = [
     'tools/make-icon.ps1', 'tools/update-scoop-manifest.ps1',
     // Run by hand (the safe run takes over the screen; proof pushes): no part could run them.
     'tools/safe-run.ps1', 'tools/proof.ps1',
+    // Read by the orchestrator, not by the check: no part's result depends on it.
+    '.orchestrator.json',
 ];
 
 const install = 'dotnet restore GameBackdrop.slnx --locked-mode -nologo';
