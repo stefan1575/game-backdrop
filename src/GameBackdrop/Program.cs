@@ -53,7 +53,8 @@ internal static class Program
     /// shortcut in a <c>Startup</c> folder beside that file instead, and has a scheduled task of
     /// its own, so a test run leaves the real ones alone. A launch that finds the "Always run as
     /// administrator" task runs it and exits. A second launch opens the running copy's game list
-    /// window and exits. <c>--uninstall</c> tidies up for a package manager's uninstall.
+    /// window and exits; a copy with its own <c>--settings</c> file runs beside the real one, and a
+    /// second launch of that file opens that copy's list. <c>--uninstall</c> tidies up for a package manager's uninstall.
     /// </summary>
     [STAThread]
     private static int Main(string[] args)
@@ -63,12 +64,11 @@ internal static class Program
         var customSettings = SettingsPathFrom(args);
         var store = new SettingsStore(customSettings ?? SettingsStore.DefaultPath);
         var exe = Environment.ProcessPath ?? Application.ExecutablePath;
-        var quitEventName = SingleInstance.QuitEventNameFor(customSettings);
         if (args.Contains(UninstallFlag))
         {
             var startupFolder = ValueOf(args, StartupFolderFlag) ?? StartupFolderFor(customSettings);
             var taskName = ValueOf(args, TaskNameFlag) ?? ScheduledTask.NameFor(customSettings);
-            var uninstall = new Uninstall(new RunningCopy(UninstallSlice, quitEventName),
+            var uninstall = new Uninstall(RunningCopy.For(UninstallSlice, customSettings),
                 new StartupShortcut(startupFolder, exe, ""), new ScheduledTask(ScheduledTask.Folder, taskName, exe, ""));
             return Uninstall(uninstall, exe, customSettings, startupFolder, taskName);
         }
@@ -85,7 +85,7 @@ internal static class Program
             return 0;
 
         // Disposed last, after the tray has put every game back: only then may a copy taking over start.
-        using var instance = SingleInstance.Claim(takeover ? TakeoverWait : TimeSpan.Zero, quitEventName);
+        using var instance = SingleInstance.Claim(takeover ? TakeoverWait : TimeSpan.Zero, customSettings);
         if (instance is null)
         {
             if (takeover)

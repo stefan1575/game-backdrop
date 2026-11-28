@@ -6,10 +6,11 @@ using GameBackdrop.Core.Startup;
 namespace GameBackdrop.Windows;
 
 /// <summary>
-/// One copy of the app per user session, so two copies never fight over a game window: a named
-/// mutex, held from start to quit, says which copy runs, a named event lets a second launch
-/// ask that copy to open its list window before the second one exits, and another lets
-/// <c>--uninstall</c> ask it to quit. A copy that takes over from
+/// One copy of the app per user session and settings scope, so two copies never fight over a game
+/// window: a named mutex, held from start to quit, says which copy runs, a named event lets a
+/// second launch ask that copy to open its list window before the second one exits, and another
+/// lets <c>--uninstall</c> ask it to quit. A run with its own <c>--settings</c> file has its own
+/// three names, so a test copy runs beside the real one and never signals it. A copy that takes over from
 /// a running one (the restart as administrator) waits for that copy to quit, and so to put its
 /// games back, before it touches any window. Dispose it on the thread that claimed it.
 /// </summary>
@@ -36,11 +37,11 @@ public sealed class SingleInstance : IDisposable
     /// its list window. A takeover waits up to <paramref name="waitForRunningCopy"/> for the
     /// running copy to quit, and asks it nothing.
     /// </summary>
-    /// <param name="quitEventName">This copy's quit signal, from <see cref="QuitEventNameFor"/>.</param>
-    public static SingleInstance? Claim(TimeSpan waitForRunningCopy, string quitEventName) =>
-        Claim(MutexName, OpenListEventName, quitEventName, waitForRunningCopy);
+    /// <param name="customSettings">This copy's <c>--settings</c> file, or null for the real app.</param>
+    public static SingleInstance? Claim(TimeSpan waitForRunningCopy, string? customSettings) =>
+        Claim(MutexNameFor(customSettings), OpenListEventNameFor(customSettings), QuitEventNameFor(customSettings), waitForRunningCopy);
 
-    /// <inheritdoc cref="Claim(TimeSpan, string)"/>
+    /// <inheritdoc cref="Claim(TimeSpan, string?)"/>
     /// <param name="mutexName">The mutex's name (tests use their own).</param>
     /// <param name="openListEventName">The open-list event's name (tests use their own).</param>
     /// <remarks>The quit signal is <paramref name="mutexName"/><c>.Quit</c>.</remarks>
@@ -83,14 +84,21 @@ public sealed class SingleInstance : IDisposable
         return null;
     }
 
+    /// <summary>The mutex of a settings scope: <see cref="MutexName"/> for the real app (<paramref name="customSettings"/> null).</summary>
+    public static string MutexNameFor(string? customSettings) => Scoped(MutexName, customSettings);
+
+    /// <summary>The open-list signal of a settings scope: <see cref="OpenListEventName"/> for the real app.</summary>
+    public static string OpenListEventNameFor(string? customSettings) => Scoped(OpenListEventName, customSettings);
+
     /// <summary>
-    /// The quit signal of a settings scope: one copy runs per session whatever its settings, but a
-    /// run with its own <c>--settings</c> file has a quit signal of its own, derived from that path,
-    /// so its <c>--uninstall</c> never quits the real app.
+    /// The quit signal of a settings scope: a run with its own <c>--settings</c> file has a quit
+    /// signal of its own, derived from that path, so its <c>--uninstall</c> never quits the real app.
     /// </summary>
-    public static string QuitEventNameFor(string? customSettings)
+    public static string QuitEventNameFor(string? customSettings) => Scoped(@"Local\GameBackdrop.Quit", customSettings);
+
+    /// <summary><paramref name="name"/> itself for the real app; for a <c>--settings</c> file, a name derived from its path.</summary>
+    private static string Scoped(string name, string? customSettings)
     {
-        const string name = @"Local\GameBackdrop.Quit";
         if (customSettings is null) return name;
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(customSettings.ToUpperInvariant()));
         return $"{name}.test-{Convert.ToHexString(hash, 0, 4)}";
