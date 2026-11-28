@@ -4,4 +4,10 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
+  <!-- No Win32 here: BannedSymbols.txt bans P/Invoke, Microsoft.Win32 and WinForms, and
+       .editorconfig makes a use of one (RS0030) a build error. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="BannedSymbols.txt" />
+  </ItemGroup>
 </Project>

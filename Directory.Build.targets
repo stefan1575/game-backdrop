@@ -1,0 +1,74 @@
+<Project>
+  <!-- Strict rules, the build's half (strict/README.md). -->
+
+  <!-- Every compile writes its diagnostics as SARIF beside its other intermediate files, for
+       strict/check.ps1 to count against strict/baseline.json. -->
+  <PropertyGroup>
+    <StrictSarif>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)strict.sarif</StrictSarif>
+    <ErrorLog>$(StrictSarif),version=2.1</ErrorLog>
+  </PropertyGroup>
+
+  <!-- Compiler warnings (CS*, nullable included) fail the build, as TreatWarningsAsErrors did
+       before analyzer and style findings moved to the baseline. Read from the SARIF so an
+       up-to-date build that skipped the compiler still fails on them. -->
+  <UsingTask TaskName="StrictCompilerWarnings" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Sarif ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var text = File.ReadAllText(Sarif);
+        var chunks = text.Split(new[] { "\"ruleId\":" }, StringSplitOptions.None);
+        for (var i = 1; i < chunks.Length; i++)
+        {
+            var chunk = chunks[i];
+            var rule = Regex.Match(chunk, "^\\s*\"(CS\\d+)\"");
+            if (!rule.Success || !Regex.IsMatch(chunk, "^[^{}]*\"level\":\\s*\"warning\""))
+                continue;
+            var message = Regex.Match(chunk, "\"text\":\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").Groups[1].Value;
+            var uri = Regex.Match(chunk, "\"uri\":\\s*\"([^\"]*)\"").Groups[1].Value;
+            var line = Regex.Match(chunk, "\"startLine\":\\s*(\\d+)").Groups[1].Value;
+            var file = uri.StartsWith("file:///") ? Uri.UnescapeDataString(uri.Substring(8)) : uri;
+            Log.LogError(null, rule.Groups[1].Value, null, file, line.Length > 0 ? int.Parse(line) : 0, 0, 0, 0,
+                "compiler warnings fail the build: " + Regex.Unescape(message));
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="StrictCompilerWarnings" AfterTargets="CoreCompile"
+          Condition="'$(DesignTimeBuild)' != 'true' and Exists('$(StrictSarif)')">
+    <StrictCompilerWarnings Sarif="$(StrictSarif)" />
+  </Target>
+
+  <!-- Project references only point inward: Core references nothing of ours, Windows only Core,
+       the app Core and Windows, each test project its own target. A new project gets a line. -->
+  <PropertyGroup>
+    <StrictAllowedReferences Condition="'$(MSBuildProjectName)' == 'GameBackdrop.Core'"></StrictAllowedReferences>
+    <StrictAllowedReferences Condition="'$(MSBuildProjectName)' == 'GameBackdrop.Windows'">GameBackdrop.Core</StrictAllowedReferences>
+    <StrictAllowedReferences Condition="'$(MSBuildProjectName)' == 'GameBackdrop'">GameBackdrop.Core;GameBackdrop.Windows</StrictAllowedReferences>
+    <StrictAllowedReferences Condition="'$(MSBuildProjectName)' == 'GameBackdrop.Core.Tests'">GameBackdrop.Core</StrictAllowedReferences>
+    <StrictAllowedReferences Condition="'$(MSBuildProjectName)' == 'GameBackdrop.Windows.Tests'">GameBackdrop.Windows</StrictAllowedReferences>
+    <StrictAllowedReferences Condition="'$(MSBuildProjectName)' == 'TestWindow'"></StrictAllowedReferences>
+    <StrictAllowedReferences Condition="'$(MSBuildProjectName)' == 'Scan'"></StrictAllowedReferences>
+    <_StrictProjects>;GameBackdrop.Core;GameBackdrop.Windows;GameBackdrop;GameBackdrop.Core.Tests;GameBackdrop.Windows.Tests;TestWindow;Scan;</_StrictProjects>
+    <StrictReferencesKnown>$(_StrictProjects.Contains(";$(MSBuildProjectName);"))</StrictReferencesKnown>
+  </PropertyGroup>
+
+  <!-- Read at evaluation, so only the project's own references count, not the SDK's transitive ones. -->
+  <ItemGroup>
+    <_StrictReference Include="@(ProjectReference->'%(Filename)')" />
+    <_StrictAllowed Include="$(StrictAllowedReferences)" />
+    <_StrictDisallowed Include="@(_StrictReference)" Exclude="@(_StrictAllowed)" />
+  </ItemGroup>
+
+  <Target Name="StrictProjectReferences" BeforeTargets="ResolveProjectReferences;CoreCompile">
+    <Error Condition="'$(StrictReferencesKnown)' != 'True'"
+           Text="$(MSBuildProjectName) has no line in Directory.Build.targets' project-reference table: add one that says which of our projects it may reference." />
+    <Error Condition="'@(_StrictDisallowed)' != ''"
+           Text="$(MSBuildProjectName) may not reference @(_StrictDisallowed): references only point inward (Directory.Build.targets)." />
+  </Target>
+</Project>

@@ -1,0 +1,5 @@
+T:System.Runtime.InteropServices.DllImportAttribute;P/Invoke belongs in GameBackdrop.Windows: Core has no Win32
+T:System.Runtime.InteropServices.LibraryImportAttribute;P/Invoke belongs in GameBackdrop.Windows: Core has no Win32
+T:System.Runtime.InteropServices.NativeLibrary;Native calls belong in GameBackdrop.Windows: Core has no Win32
+N:Microsoft.Win32;Win32 belongs in GameBackdrop.Windows: Core has no Win32
+N:System.Windows.Forms;WinForms belongs in the tray app: Core has no Win32

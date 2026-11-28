@@ -20,7 +20,14 @@ If `dotnet` reports no SDKs, put Scoop's SDK first on PATH for this shell:
 dotnet build
 dotnet test
 dotnet publish src/GameBackdrop -c Release   # single-file exe
+pwsh -NoProfile -File strict/check.ps1       # strict rules: must pass before handing over
 ```
+
+Every analyzer and style rule is on. Compiler warnings fail the build; analyzer, style and
+suppression findings are counted against `strict/baseline.json`, which may only shrink: new code
+adds none, and no suppression (`#pragma`, `[SuppressMessage]`, `NoWarn`, a lowered severity, a
+null-forgiving `!`) gets through. After fixing old findings, `strict/check.ps1 -Prune` lowers the
+counts. Core may not use P/Invoke, `Microsoft.Win32` or WinForms. See `strict/README.md`.
 
 Checking the real Win32 path by hand: `tools/TestWindow` is a stand-in game (keys W windowed,
 F borderless fullscreen, R next size; or `--mode fullscreen`, `--size 1280x720`). List its exe
