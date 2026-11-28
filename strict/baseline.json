@@ -52,7 +52,6 @@
     "CA1822": 1,
     "CA1838": 2,
     "CA2000": 4,
-    "CA5392": 48,
     "IDE0022": 1,
     "IDE0058": 30,
     "suppression:null-forgiving !": 2
