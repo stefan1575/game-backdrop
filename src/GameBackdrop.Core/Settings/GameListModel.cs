@@ -13,6 +13,8 @@ public enum AddResult
     AlreadyListed,
     /// <summary>The path isn't a full path to a file.</summary>
     NotAFullPath,
+    /// <summary>A test copy's: the program is outside its folder (<see cref="ProgramScope"/>).</summary>
+    OutsideScope,
 }
 
 /// <summary>
@@ -34,9 +36,10 @@ public sealed class GameListModel
     // A corrupt file not yet copied aside: the first save copies it first, so it isn't lost.
     private bool _corruptFileToKeep;
 
-    private GameListModel(SettingsStore store, SettingsLoadResult loaded)
+    private GameListModel(SettingsStore store, SettingsLoadResult loaded, ProgramScope scope)
     {
         _store = store;
+        Scope = scope;
         _settings = loaded.Settings;
         LoadStatus = loaded.Status;
         LoadError = loaded.Error;
@@ -47,8 +50,13 @@ public sealed class GameListModel
     /// Read the settings file. A missing or corrupt one gives an empty list (see
     /// <see cref="LoadStatus"/>); a corrupt one is left as it is until the first change, which
     /// copies it to <c>&lt;name&gt;.corrupt-&lt;time&gt;.json</c> beside it before saving over it.
+    /// <paramref name="scope"/> is the programs it may add and the controller may act on
+    /// (<see cref="ProgramScope.Any"/> if null: the real copy).
     /// </summary>
-    public static GameListModel Load(SettingsStore store) => new(store, store.Load());
+    public static GameListModel Load(SettingsStore store, ProgramScope? scope = null) => new(store, store.Load(), scope ?? ProgramScope.Any);
+
+    /// <summary>The programs this copy may add, show and act on.</summary>
+    public ProgramScope Scope { get; }
 
     public SettingsLoadStatus LoadStatus { get; }
 
@@ -64,13 +72,31 @@ public sealed class GameListModel
     public string? Hotkey => _settings.Hotkey;
 
     /// <summary>The list as the controller matches it.</summary>
-    public GameList ToGameList() => new(_settings.Games);
+    public GameList ToGameList() => new(_settings.Games, Scope);
 
-    /// <summary>Add a game, switched on and keeping the mouse inside.</summary>
+    /// <summary>
+    /// Whether the open-window picker offers a window of <paramref name="exePath"/>: a program in
+    /// <see cref="Scope"/> that isn't on the list already.
+    /// </summary>
+    public bool Offers(string? exePath) => Scope.Allows(exePath) && !_settings.Games.Any(g => g.IsFor(exePath));
+
+    /// <summary>
+    /// What the list window shows in a game's Program column: its exe, or for one outside
+    /// <see cref="Scope"/> (a test copy's settings holding an entry from elsewhere)
+    /// <see cref="ProgramScope.OutsideRowText"/>, with no path; nor is its icon read.
+    /// </summary>
+    public string ProgramText(GameEntry game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        return Scope.Allows(game.ExePath) ? game.ExePath : ProgramScope.OutsideRowText;
+    }
+
+    /// <summary>Add a game, switched on and keeping the mouse inside. A program outside <see cref="Scope"/> isn't added.</summary>
     public AddResult Add(string exePath, string? displayName)
     {
         exePath = exePath.Trim();
         if (!Path.IsPathFullyQualified(exePath)) return AddResult.NotAFullPath;
+        if (!Scope.Allows(exePath)) return AddResult.OutsideScope;
         if (_settings.Games.Any(g => g.IsFor(exePath))) return AddResult.AlreadyListed;
         var entry = new GameEntry { ExePath = exePath, DisplayName = NameOrNull(displayName) };
         Commit([.. _settings.Games, entry]);

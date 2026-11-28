@@ -1,9 +1,12 @@
+using GameBackdrop.Core.Games;
+
 namespace GameBackdrop.Core.Settings;
 
 /// <summary>
 /// A copy started with its own <c>--settings</c> file: a test copy. It runs beside the real copy
 /// (single-instance names of its own) and says it is a test copy wherever the real copy's tray
-/// icon, tooltip and menu would show. The real copy (no <c>--settings</c>) has none of this:
+/// icon, tooltip and menu would show. It acts on and shows only programs inside its folder
+/// (<see cref="Scope"/>). The real copy (no <c>--settings</c>) has none of this:
 /// <see cref="For"/> gives null for it.
 /// </summary>
 public sealed class TestCopy
@@ -24,6 +27,12 @@ public sealed class TestCopy
 
     /// <summary>The folder that holds <see cref="SettingsFile"/>, which names the test copy.</summary>
     public string Folder { get; }
+
+    /// <summary>The programs it may act on and show: those inside <see cref="Folder"/>.</summary>
+    public ProgramScope Scope => ProgramScope.Inside(Folder);
+
+    /// <summary>The scope of <paramref name="copy"/>: every program for the real copy (null).</summary>
+    public static ProgramScope ScopeOf(TestCopy? copy) => copy?.Scope ?? ProgramScope.Any;
 
     /// <summary>The disabled first item of its tray menu.</summary>
     public string MenuLabel => $"TEST COPY: {Folder}";
