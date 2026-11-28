@@ -20,6 +20,9 @@ public sealed class ProgramScope
     public const string NothingOpenMessage =
         "No windows of programs inside the test folder are open that aren't on the list already.\nStart one, then press Refresh.";
 
+    /// <summary>What a test copy's Browse says when its folder holds no programs.</summary>
+    public const string NoProgramsMessage = "There are no programs in the test folder.";
+
     // The folder's full path, ending with a separator, so a sibling whose name starts the same is outside.
     private readonly string? _prefix;
 
@@ -66,4 +69,26 @@ public sealed class ProgramScope
         }
         return full.Length > _prefix.Length && full.StartsWith(_prefix, StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>
+    /// The programs (<c>*.exe</c>) inside <see cref="Folder"/> and its subfolders, as a test copy's
+    /// Browse offers them; none for <see cref="Any"/> or a missing folder. Links and junctions
+    /// aren't followed, and every path is checked with <see cref="Allows"/>.
+    /// </summary>
+    public IReadOnlyList<string> ProgramsInFolder()
+    {
+        if (Folder is null || !Directory.Exists(Folder)) return [];
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true,
+            AttributesToSkip = FileAttributes.ReparsePoint,
+        };
+        return [.. Directory.EnumerateFiles(Folder, "*.exe", options).Where(Allows)
+            .Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>How a test copy's Browse names a program: its path inside <see cref="Folder"/> (the full path for <see cref="Any"/>).</summary>
+    public string ShownPath(string exePath) =>
+        Folder is null ? exePath : Path.GetRelativePath(Folder, exePath);
 }

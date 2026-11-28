@@ -15,11 +15,10 @@ internal sealed class GameListForm : Form
 {
     private const int IconColumn = 0, NameColumn = 1, EnabledColumn = 2, KeepMouseColumn = 3, ExeColumn = 4;
 
-    /// <summary>The id a test copy's Browse dialog keeps its state under, so the real copy's isn't changed.</summary>
-    private static readonly Guid TestCopyDialogId = new("6f1d2c3e-8b4a-4e57-9c1f-2a7d5e0b9c41");
-
     private readonly GameListModel _model;
     private readonly ExeIcons _icons = new(32);
+    // A test copy's Browse: refilled from its folder each time it's shown.
+    private readonly ContextMenuStrip _testFolderPrograms = new();
     private readonly DataGridView _grid;
     private readonly Button _rename;
     private readonly Button _remove;
@@ -83,7 +82,7 @@ internal sealed class GameListForm : Form
         };
 
         var addExe = new Button { Text = "Add program…", AutoSize = true };
-        addExe.Click += (_, _) => AddByBrowsing();
+        addExe.Click += (_, _) => AddByBrowsing(addExe);
         var addOpen = new Button { Text = "Add from open windows…", AutoSize = true };
         addOpen.Click += (_, _) => AddFromOpenWindows();
         _rename = new Button { Text = "Rename", AutoSize = true };
@@ -117,6 +116,7 @@ internal sealed class GameListForm : Form
         {
             _model.Changed -= QueueReload;
             _icons.Dispose();
+            _testFolderPrograms.Dispose();
         }
         base.Dispose(disposing);
     }
@@ -213,8 +213,15 @@ internal sealed class GameListForm : Form
         if (answer == DialogResult.OK) Save(() => _model.Remove(exe));
     }
 
-    private void AddByBrowsing()
+    private void AddByBrowsing(Control button)
     {
+        // A test copy offers its own folder's programs in a menu: Windows' file dialog could reach,
+        // and rename or move, real files before the scope check ever saw the pick.
+        if (_model.Scope.Folder is not null)
+        {
+            ShowTestFolderPrograms(button);
+            return;
+        }
         using var dialog = new OpenFileDialog
         {
             Title = "Add a game",
@@ -222,16 +229,24 @@ internal sealed class GameListForm : Form
             CheckFileExists = true,
             DereferenceLinks = true,
         };
-        // A test copy starts in its own folder, the only one it takes programs from, and keeps its
-        // dialog state (last folder and such) under its own id, apart from the real copy's.
-        if (_model.Scope.Folder is { } folder)
-        {
-            dialog.InitialDirectory = folder;
-            dialog.ClientGuid = TestCopyDialogId;
-        }
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        var exe = dialog.FileName;
-        Add(exe, _model.Scope.Allows(exe) ? DescriptionOf(exe) : null);
+        Add(dialog.FileName, DescriptionOf(dialog.FileName));
+    }
+
+    /// <summary>A test copy's Browse: a menu under the button of the programs in its folder, by their path there.</summary>
+    private void ShowTestFolderPrograms(Control button)
+    {
+        var programs = _model.Scope.ProgramsInFolder();
+        if (programs.Count == 0)
+        {
+            _ = MessageBox.Show(this, ProgramScope.NoProgramsMessage, "Game Backdrop", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        var items = _testFolderPrograms.Items;
+        while (items.Count > 0) items[0].Dispose();
+        foreach (var exe in programs)
+            _ = items.Add(_model.Scope.ShownPath(exe), null, (_, _) => Add(exe, DescriptionOf(exe)));
+        _testFolderPrograms.Show(button, new Point(0, button.Height));
     }
 
     private void AddFromOpenWindows()
