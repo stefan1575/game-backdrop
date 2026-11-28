@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Text;
+using GameBackdrop.Core.Settings;
 using GameBackdrop.Core.Startup;
 
 namespace GameBackdrop.Windows;
@@ -19,7 +20,7 @@ public sealed record ShortcutTarget(string ExePath, string Arguments);
 /// </param>
 public sealed class StartupShortcut(string folder, string exePath, string arguments, string? notTheRealOne = null) : IStartupShortcut
 {
-    public const string FileName = "Game Backdrop.lnk";
+    public const string FileName = TestCopy.ShortcutFileName;
 
     /// <summary>The signed-in user's Startup folder (<c>shell:startup</c>).</summary>
     public static string UserStartupFolder => Environment.GetFolderPath(Environment.SpecialFolder.Startup);

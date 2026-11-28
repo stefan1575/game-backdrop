@@ -12,6 +12,9 @@ public static class FileIdentity
 {
     private const uint OpenExisting = 3;
     private const uint FileShareAll = 0x1 | 0x2 | 0x4;
+    private const uint FileShareReadWrite = 0x1 | 0x2;
+    // Reading a folder's list (FILE_LIST_DIRECTORY): a handle with no data access records no share mode, so it would hold nothing.
+    private const uint FileListDirectory = 0x1;
     // Lets a folder be opened; links and junctions are followed to what they lead to.
     private const uint FileFlagBackupSemantics = 0x02000000;
 
@@ -23,9 +26,23 @@ public static class FileIdentity
     public static (uint Volume, ulong Index)? Of(string path)
     {
         using var handle = CreateFile(path, 0, FileShareAll, 0, OpenExisting, FileFlagBackupSemantics, 0);
-        if (handle.IsInvalid || !GetFileInformationByHandle(handle, out var info)) return null;
+        return handle.IsInvalid ? null : Of(handle);
+    }
+
+    /// <summary>The volume and file index of an open handle, or null if it can't be read.</summary>
+    public static (uint Volume, ulong Index)? Of(SafeFileHandle handle)
+    {
+        ArgumentNullException.ThrowIfNull(handle);
+        if (!GetFileInformationByHandle(handle, out var info)) return null;
         return (info.VolumeSerialNumber, ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow);
     }
+
+    /// <summary>
+    /// Open a file or folder (following links) with no access, sharing read and write but not
+    /// delete, so nobody can rename or delete it while the handle is open. Invalid if it isn't there.
+    /// </summary>
+    public static SafeFileHandle OpenUndeletable(string path) =>
+        CreateFile(path, FileListDirectory, FileShareReadWrite, 0, OpenExisting, FileFlagBackupSemantics, 0);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct ByHandleFileInformation

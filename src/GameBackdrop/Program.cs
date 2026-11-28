@@ -66,9 +66,21 @@ internal static class Program
         var customSettings = SettingsPathFrom(args);
         var testCopy = TestCopy.For(customSettings);
         // Before anything is read or written: a test copy pointed at the real files would change them.
-        if (testCopy?.RefusalGiven(SettingsStore.DefaultPath, StartupShortcut.UserStartupFolder, FileIdentity.Same) is { } refusal)
-            return Failed($"This test copy can't start: {refusal}");
-        var store = new SettingsStore(customSettings ?? SettingsStore.DefaultPath);
+        // Its folder is held first, so it can't be swapped for a link once it has been checked.
+        using var heldFolder = testCopy is null ? null : HeldFolder.Open(testCopy.Folder);
+        SettingsStore store;
+        if (testCopy is null)
+        {
+            store = new(SettingsStore.DefaultPath);
+        }
+        else
+        {
+            if (heldFolder is null)
+                return Failed($"This test copy can't start: {testCopy.Folder} isn't a folder. Make a scratch folder in temp for its settings file first.");
+            if (testCopy.RefusalGiven(SettingsStore.DefaultPath, StartupShortcut.UserStartupFolder, Path.GetTempPath(), FilePlaces.Instance) is { } refusal)
+                return Failed($"This test copy can't start: {refusal}");
+            store = new(testCopy.SettingsFile, heldFolder.Is);
+        }
         var exe = Environment.ProcessPath ?? Application.ExecutablePath;
         if (args.Contains(UninstallFlag))
         {

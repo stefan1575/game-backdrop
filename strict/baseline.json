@@ -26,7 +26,7 @@
     "IDE0058": 26,
     "IDE0078": 1,
     "IDE0305": 4,
-    "suppression:null-forgiving !": 5
+    "suppression:null-forgiving !": 3
   },
   "GameBackdrop.Core.Tests": {
     "CA1002": 3,

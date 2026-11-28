@@ -14,6 +14,9 @@ public sealed class TestCopy
     /// <summary>The most a tray icon's tooltip holds (NotifyIcon.Text).</summary>
     public const int TrayTextLimit = 127;
 
+    /// <summary>The name of the Start at logon shortcut in a Startup folder.</summary>
+    public const string ShortcutFileName = "Game Backdrop.lnk";
+
     private TestCopy(string settingsFile)
     {
         SettingsFile = Path.GetFullPath(settingsFile);
@@ -36,28 +39,53 @@ public sealed class TestCopy
     public string StartupFolder => Path.Combine(Folder, "Startup");
 
     /// <summary>
-    /// Why this test copy mustn't start, or null if it may: its settings file or folder is the real
-    /// copy's, or its Startup folder is the user's, by name or by where it leads. A test copy
-    /// writes its settings file and its Startup shortcut, so either would change real data.
+    /// Why this test copy mustn't start, or null if it may. Its folder must be a folder of its own
+    /// below <paramref name="scratchRoot"/> (the user's temp folder, where no game is installed),
+    /// reached through no link or junction, so the programs it acts on can't be a real game's.
+    /// And its settings file, folder or Startup folder mustn't be, or lead to, the real copy's
+    /// settings, the user's Startup folder or its shortcut: a test copy writes all three.
     /// </summary>
     /// <param name="realSettingsFile">The real copy's settings file.</param>
     /// <param name="realStartupFolder">The user's Startup folder.</param>
-    /// <param name="sameLocation">Whether two existing paths lead to the same file or folder (through links, short names, hard links).</param>
-    public string? RefusalGiven(string realSettingsFile, string realStartupFolder, Func<string, string, bool> sameLocation)
+    /// <param name="scratchRoot">The folder a test copy's folder must be below: the user's temp folder.</param>
+    /// <param name="places">Where paths lead (through links, short names, hard links).</param>
+    public string? RefusalGiven(string realSettingsFile, string realStartupFolder, string scratchRoot, IFilePlaces places)
     {
         ArgumentNullException.ThrowIfNull(realSettingsFile);
         ArgumentNullException.ThrowIfNull(realStartupFolder);
-        ArgumentNullException.ThrowIfNull(sameLocation);
+        ArgumentNullException.ThrowIfNull(scratchRoot);
+        ArgumentNullException.ThrowIfNull(places);
         bool Same(string mine, string real) =>
             string.Equals(Path.TrimEndingDirectorySeparator(mine), Path.TrimEndingDirectorySeparator(Path.GetFullPath(real)), StringComparison.OrdinalIgnoreCase)
-            || sameLocation(mine, real);
+            || places.Same(mine, real);
 
         var realFolder = Path.GetDirectoryName(Path.GetFullPath(realSettingsFile)) ?? realSettingsFile;
+        var realShortcut = Path.Combine(realStartupFolder, ShortcutFileName);
         if (Same(SettingsFile, realSettingsFile) || Same(Folder, realFolder))
             return $"{SettingsFile} is the real copy's settings file or in its folder. A test copy needs a settings file of its own, in a folder of its own.";
-        if (Same(StartupFolder, realStartupFolder))
-            return $"{StartupFolder}, where this test copy keeps its Start at logon shortcut, is the real Startup folder. Put its settings file in another folder.";
+        if (Same(StartupFolder, realStartupFolder) || Same(Folder, realStartupFolder) || Same(SettingsFile, realShortcut))
+            return $"{SettingsFile} is the real Start at logon shortcut or beside it. Put the test copy's settings file in a folder of its own.";
+        if (!BelowScratch(scratchRoot, places))
+        {
+            return $"{Folder} isn't a folder of its own below {scratchRoot}, reached through no link or junction. " +
+                "A test copy acts only on programs in its settings file's folder, so that folder must be a scratch folder in temp, where no game is installed.";
+        }
         return null;
+    }
+
+    /// <summary>
+    /// Whether <see cref="Folder"/> is strictly below <paramref name="scratchRoot"/>, with no link
+    /// or junction from it up to there: walked up by name, so each step is the folder it says.
+    /// </summary>
+    private bool BelowScratch(string scratchRoot, IFilePlaces places)
+    {
+        if (places.Same(Folder, scratchRoot)) return false;
+        for (var at = Folder; !string.IsNullOrEmpty(at); at = Path.GetDirectoryName(at))
+        {
+            if (places.Same(at, scratchRoot)) return true;
+            if (places.IsLink(at)) return false;
+        }
+        return false;
     }
 
     /// <summary>The disabled first item of its tray menu.</summary>

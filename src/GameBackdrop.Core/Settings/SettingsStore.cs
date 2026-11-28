@@ -14,7 +14,13 @@ public enum SettingsLoadStatus
 public sealed record SettingsLoadResult(AppSettings Settings, SettingsLoadStatus Status, string? Error = null);
 
 /// <summary>Reads and atomically writes the settings JSON file.</summary>
-public sealed class SettingsStore(string filePath)
+/// <param name="mayWriteIn">
+/// A test copy's: whether a folder is still the one it was let write in, asked just before every
+/// write (the settings file, its temp file, a corrupt file's copy). A folder it says no to gets an
+/// <see cref="IOException"/> and nothing written, so a folder swapped for a link to real data
+/// after launch is never written through.
+/// </param>
+public sealed class SettingsStore(string filePath, Func<string, bool>? mayWriteIn = null)
 {
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -61,17 +67,40 @@ public sealed class SettingsStore(string filePath)
     /// <summary>Write the settings to a temp file beside the real one, then swap it in.</summary>
     public void Save(AppSettings settings)
     {
-        var folder = Path.GetDirectoryName(Path.GetFullPath(FilePath))!;
+        var folder = Folder;
         Directory.CreateDirectory(folder);
         var temp = Path.Combine(folder, $".{Path.GetFileName(FilePath)}.{Guid.NewGuid():N}.tmp");
         try
         {
+            RefuseUnlessMayWrite(folder);
             File.WriteAllText(temp, JsonSerializer.Serialize(settings, Options));
+            RefuseUnlessMayWrite(folder);
             File.Move(temp, FilePath, overwrite: true);
         }
         finally
         {
             if (File.Exists(temp)) File.Delete(temp);
         }
+    }
+
+    /// <summary>
+    /// Copy the settings file, unreadable as settings, to <c>&lt;name&gt;.corrupt-&lt;time&gt;.json</c>
+    /// beside it, so a save over it doesn't lose it. Nothing to do once it's gone.
+    /// </summary>
+    public void KeepCorruptCopy()
+    {
+        var folder = Folder;
+        var copy = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(FilePath)}.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+        if (!File.Exists(FilePath)) return;
+        RefuseUnlessMayWrite(folder);
+        File.Copy(FilePath, copy, overwrite: false);
+    }
+
+    private string Folder => Path.GetDirectoryName(Path.GetFullPath(FilePath)) ?? throw new IOException($"The settings file has no folder: {FilePath}");
+
+    private void RefuseUnlessMayWrite(string folder)
+    {
+        if (mayWriteIn is not null && !mayWriteIn(folder))
+            throw new IOException($"{folder} isn't the folder this test copy was started in (it was moved, or now leads somewhere else), so nothing was written.");
     }
 }

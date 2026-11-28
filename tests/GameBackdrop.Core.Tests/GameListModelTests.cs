@@ -298,4 +298,35 @@ public sealed class GameListModelTests : IDisposable
         Assert.Equal(2, model.Games.Count);
         Assert.Equal(2, Open().ShownGames.Count);
     }
+
+    [Fact]
+    public void AStoreWhoseFolderItMayNoLongerWriteInWritesNothingNotEvenACorruptFilesCopy()
+    {
+        // A test copy's folder swapped for a link to real data after launch: every write asks first.
+        _ = Directory.CreateDirectory(_folder);
+        File.WriteAllText(FilePath, "{ not json");
+        var model = GameListModel.Load(new SettingsStore(FilePath, mayWriteIn: _ => false));
+
+        _ = Assert.Throws<SettingsSaveException>(() => model.Add(Dota, "Dota 2"));
+        _ = Assert.Throws<IOException>(() => new SettingsStore(FilePath, _ => false).Save(new AppSettings()));
+
+        Assert.Equal("{ not json", File.ReadAllText(FilePath));
+        Assert.Equal([FilePath], Directory.GetFiles(_folder));
+        Assert.Empty(model.Games);
+    }
+
+    [Fact]
+    public void AStoreIsAskedAboutTheFolderItWritesIn()
+    {
+        var asked = new List<string>();
+        new SettingsStore(FilePath, folder =>
+        {
+            asked.Add(folder);
+            return true;
+        }).Save(new AppSettings());
+
+        Assert.NotEmpty(asked);
+        Assert.All(asked, folder => Assert.Equal(_folder, folder));
+        Assert.True(File.Exists(FilePath));
+    }
 }

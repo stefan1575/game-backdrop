@@ -131,11 +131,7 @@ public sealed class GameListModel
 
     private void KeepCorruptFile()
     {
-        var path = _store.FilePath;
-        var copy = Path.Combine(Path.GetDirectoryName(path)!,
-            $"{Path.GetFileNameWithoutExtension(path)}.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}.json");
-        // Gone since it was read: nothing to keep.
-        if (File.Exists(path)) File.Copy(path, copy, overwrite: false);
+        _store.KeepCorruptCopy();
         _corruptFileToKeep = false;
     }
 

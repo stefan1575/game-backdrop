@@ -43,7 +43,10 @@ F borderless fullscreen, R next size; or `--mode fullscreen`, `--size 1280x720`)
 `--settings <path>` is a test copy (`TestCopy`): it leaves the real
 `%APPDATA%\GameBackdrop\settings.json` alone, runs beside the real copy (its own mutex and
 signals), and acts only on programs under its settings file's folder, so copy TestWindow into
-that folder and list it from there. It keeps its Start at logon shortcut in a `Startup` folder
+that folder and list it from there. That folder must already exist, be a folder of its own below
+`%TEMP%` (where no game is installed) and be reached through no junction or link, or the copy
+refuses to start; while it runs it holds the folder open, so the folder can't be moved or
+swapped, and every settings write checks it is still that folder. It keeps its Start at logon shortcut in a `Startup` folder
 beside that settings file and its Always run as administrator task under its own name
 (`ScheduledTask.NameFor`), never the real ones. Its tray icon has an orange corner, and its
 tooltip and menu start with TEST COPY: use only that icon.
