@@ -44,6 +44,32 @@ in a settings file and start the app with `--settings <path>` to leave the real
 `%APPDATA%\GameBackdrop\settings.json` alone; such a run also keeps its Start at logon shortcut in
 a `Startup` folder beside that settings file, never in the real Startup folder, and its Always
 run as administrator task under its own name (`ScheduledTask.NameFor`), never the real one.
+It also has its own single-instance mutex and signals, so it runs beside Stefan's real copy
+(Scoop's `game-backdrop`); leave the real copy running.
+
+**Screen rule.** Tests that open TestWindow windows run anytime, from any thread. Anything that
+takes over the screen (running the app, the safe run, screenshots, an admin game) is the lead
+thread's alone, on virtual desktop 2 (Stefan has 3 desktops on one 2560x1440 monitor): the safe
+run switches there and back with Ctrl+Win+Right / Left and confirms each switch in
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops` `CurrentVirtualDesktop`.
+A worker thread runs the tests and the one check, and says in its PR what it couldn't run.
+
+The safe run (`Get-Help tools/safe-run.ps1` for the details):
+
+```
+pwsh -NoProfile -File tools/safe-run.ps1 start [-TestWindowArgs '--size 1280x720']
+pwsh -NoProfile -File tools/safe-run.ps1 capture -Out <png> -Of game|app|monitor
+pwsh -NoProfile -File tools/safe-run.ps1 stop      # always, also after a failure
+pwsh -NoProfile -File tools/proof.ps1 -Pr <n> <files...>
+```
+
+`start` builds, switches to desktop 2 and starts a scratch copy of the app whose only game is a
+scratch TestWindow; drive them from there. `capture` saves only our own pixels (`monitor` only
+while the backdrop covers it). `stop` quits that copy through its own quit signal, closes
+TestWindow, deletes the scratch folder and switches back. `proof.ps1` commits the pictures to
+`pr-<n>/` on the orphan branch `evidence` (one folder per PR; its `harness/` has older
+scenarios) without touching your checkout, and prints the PR's Markdown. A game running as
+administrator needs a UAC prompt only Stefan can answer: ask him.
 
 A game running as administrator can be stood in for without a UAC prompt: run a copy of the
 app at Low integrity (`icacls <copy>\GameBackdrop.exe /setintegritylevel low`, then start it)
