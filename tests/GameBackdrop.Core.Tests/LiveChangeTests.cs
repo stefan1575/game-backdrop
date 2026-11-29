@@ -101,7 +101,7 @@ public sealed class LiveChangeTests
     }
 
     /// <summary>A frameless game with a resize border (no title bar): stripping it changes its style.</summary>
-    private static readonly WindowStyle ThickPopup = new(FakeWindowSystem.Popup.Style | WindowStyle.WS_THICKFRAME, 0);
+    private static readonly WindowStyle ThickPopup = new(FakeWindowSystem.Popup.Style | WindowStyle.ThickFrame, 0);
 
     /// <summary>A <see cref="ThickPopup"/> game with an 800x600 client area at 108,108, restyled to 800x600 at 560,240.</summary>
     private FakeWindow OpenThickPopupGame(bool menu = false) =>

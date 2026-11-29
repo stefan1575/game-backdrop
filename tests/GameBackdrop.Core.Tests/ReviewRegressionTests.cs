@@ -38,7 +38,7 @@ public sealed class ReviewRegressionTests
         new(FakeWindowSystem.Captioned, Rect.FromPosition(100, 100, new Size(816, 639)));
 
     /// <summary>A frameless game with a resize border: stripping it takes the border off.</summary>
-    private static readonly WindowStyle ThickPopup = new(FakeWindowSystem.Popup.Style | WindowStyle.WS_THICKFRAME, 0);
+    private static readonly WindowStyle ThickPopup = new(FakeWindowSystem.Popup.Style | WindowStyle.ThickFrame, 0);
 
     private FakeWindow OpenThickPopup(FakeProcess? process = null) =>
         _desktop.Open(process ?? _desktop.StartProcess(Dota), ThickPopup, Rect.FromPosition(100, 100, new Size(816, 608)));
@@ -258,9 +258,9 @@ public sealed class ReviewRegressionTests
     {
         // F8: stripping takes WS_MAXIMIZE off, so it is owed like the frame bits are.
         var controller = StartController();
-        var maximised = Plus(FakeWindowSystem.Popup, WindowStyle.WS_MAXIMIZE);
+        var maximised = Plus(FakeWindowSystem.Popup, WindowStyle.Maximize);
         var game = _desktop.Open(_desktop.StartProcess(Dota), maximised, Primary.WorkArea);
-        Assert.Equal(0u, game.Style.Style & WindowStyle.WS_MAXIMIZE);
+        Assert.Equal(0u, game.Style.Style & WindowStyle.Maximize);
 
         _desktop.SetOwnFrame(game, Plus(game.Style, exBits: WS_EX_TOPMOST), Primary.Bounds);
 
@@ -274,13 +274,13 @@ public sealed class ReviewRegressionTests
     public void AMaximisedFramelessGameWhosePutBackFailsGetsMaximisedAgainOnQuit()
     {
         var controller = StartController();
-        var maximised = Plus(FakeWindowSystem.Popup, WindowStyle.WS_MAXIMIZE);
+        var maximised = Plus(FakeWindowSystem.Popup, WindowStyle.Maximize);
         var game = _desktop.Open(_desktop.StartProcess(Dota), maximised, Primary.WorkArea);
         _desktop.FailNextChanges(game, ChangeResult.Failed);
 
         _desktop.SetOwnFrame(game, Plus(game.Style, exBits: WS_EX_TOPMOST), Primary.Bounds);
 
-        Assert.Equal(0u, game.Style.Style & WindowStyle.WS_MAXIMIZE);
+        Assert.Equal(0u, game.Style.Style & WindowStyle.Maximize);
         Assert.Empty(controller.Stop());
         Assert.Equal(Plus(maximised, exBits: WS_EX_TOPMOST), game.Style);
     }

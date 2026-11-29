@@ -249,7 +249,7 @@ public sealed class BackdropControllerTests
         var main = _desktop.OpenWindowed(process, new Size(800, 600));
 
         var dialog = _desktop.Open(process, FakeWindowSystem.Captioned, new Rect(100, 100, 400, 300), owner: main.Handle);
-        var tool = _desktop.Open(process, FakeWindowSystem.Captioned with { ExStyle = WindowStyle.WS_EX_TOOLWINDOW }, new Rect(100, 100, 400, 300));
+        var tool = _desktop.Open(process, FakeWindowSystem.Captioned with { ExStyle = WindowStyle.ExToolWindow }, new Rect(100, 100, 400, 300));
 
         Assert.True(dialog.HasBorder);
         Assert.True(tool.HasBorder);
@@ -556,7 +556,7 @@ public sealed class BackdropControllerTests
     {
         var controller = StartController();
         var game = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
-        game.Style = game.Style with { ExStyle = game.Style.ExStyle | WindowStyle.WS_EX_CLIENTEDGE };
+        game.Style = game.Style with { ExStyle = game.Style.ExStyle | WindowStyle.ExClientEdge };
 
         Assert.Empty(controller.Stop());
 
@@ -584,7 +584,7 @@ public sealed class BackdropControllerTests
         var process = _desktop.StartProcess(Novel);
         var splashRect = new Rect(100, 100, 500, 400);
         var splash = _desktop.Open(process, FakeWindowSystem.Captioned, splashRect);
-        splash.Style = splash.Style with { ExStyle = splash.Style.ExStyle | WindowStyle.WS_EX_CLIENTEDGE };
+        splash.Style = splash.Style with { ExStyle = splash.Style.ExStyle | WindowStyle.ExClientEdge };
 
         _desktop.OpenWindowed(process, new Size(1280, 720));
 
@@ -596,7 +596,7 @@ public sealed class BackdropControllerTests
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
-        var captionedPopup = new WindowStyle(FakeWindowSystem.Popup.Style | WindowStyle.WS_CAPTION | WindowStyle.WS_THICKFRAME, 0);
+        var captionedPopup = new WindowStyle(FakeWindowSystem.Popup.Style | WindowStyle.Caption | WindowStyle.ThickFrame, 0);
         var old = _desktop.Open(process, captionedPopup, Rect.FromPosition(50, 60, new Size(816, 639)));
         Assert.False(old.HasBorder);
         _desktop.CloseWithEventPending(old);

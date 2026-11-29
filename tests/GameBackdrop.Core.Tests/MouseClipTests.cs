@@ -157,7 +157,7 @@ public sealed class MouseClipTests
     {
         StartController();
         var process = _desktop.StartProcess(Dota);
-        var splash = _desktop.Open(process, new WindowStyle(0x86000000 | WindowStyle.WS_THICKFRAME, 0), Rect.FromPosition(100, 100, new Size(400, 300)));
+        var splash = _desktop.Open(process, new WindowStyle(0x86000000 | WindowStyle.ThickFrame, 0), Rect.FromPosition(100, 100, new Size(400, 300)));
         Assert.Equal(splash.Client, _desktop.CursorClip);
 
         var main = _desktop.OpenWindowed(process, new Size(1280, 720));

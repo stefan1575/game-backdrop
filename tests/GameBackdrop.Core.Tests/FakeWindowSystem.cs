@@ -696,7 +696,7 @@ public sealed class FakeWindow(WindowHandle handle, FakeProcess process, WindowS
     /// </summary>
     public Action<FakeWindow>? AnswersFrameChange { get; set; }
 
-    public bool HasBorder => (Style.Style & (WindowStyle.WS_CAPTION | WindowStyle.WS_THICKFRAME)) != 0;
+    public bool HasBorder => (Style.Style & (WindowStyle.Caption | WindowStyle.ThickFrame)) != 0;
 
     // A menu bar sits between the title bar and the client area, whatever the style.
     public const int MenuHeight = 20;
@@ -721,7 +721,7 @@ public sealed class FakeWindow(WindowHandle handle, FakeProcess process, WindowS
     {
         var menu = menuRows * MenuHeight;
         if (style.HasCaption) return (FrameLeft, FrameTop + menu, FrameRight, FrameBottom);
-        if ((style.Style & WindowStyle.WS_THICKFRAME) != 0) return (FrameLeft, FrameLeft + menu, FrameRight, FrameBottom);
+        if ((style.Style & WindowStyle.ThickFrame) != 0) return (FrameLeft, FrameLeft + menu, FrameRight, FrameBottom);
         return (0, menu, 0, 0);
     }
 }

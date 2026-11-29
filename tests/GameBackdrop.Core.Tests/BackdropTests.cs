@@ -460,7 +460,7 @@ public sealed class BackdropTests
         _desktop.CloseWithEventPending(game);
         var rect = Rect.FromPosition(2500, 100, new Size(816, 639));
         var newcomer = sameGame
-            ? _desktop.OpenWithReusedHandle(game, process, FakeWindowSystem.Captioned with { ExStyle = WindowStyle.WS_EX_TOOLWINDOW }, rect, show: false)
+            ? _desktop.OpenWithReusedHandle(game, process, FakeWindowSystem.Captioned with { ExStyle = WindowStyle.ExToolWindow }, rect, show: false)
             : _desktop.OpenWithReusedHandle(game, _desktop.StartProcess(Notepad), FakeWindowSystem.Captioned, rect, show: false);
         newcomer.IsVisible = true;
         return (controller, oldBackdrop, other, newcomer, rect);
