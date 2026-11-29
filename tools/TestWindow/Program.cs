@@ -142,10 +142,6 @@ internal static class Program
         return (rect.Right - rect.Left, rect.Bottom - rect.Top);
     }
 
-    /// <summary>
-    /// Draws the frame and the text. A failed GDI call here leaves nothing to undo and nothing better
-    /// to draw, and the next WM_PAINT draws it all again, so its result is discarded.
-    /// </summary>
     private static void Paint(nint hwnd)
     {
         var dc = BeginPaint(hwnd, out var paint);
@@ -159,13 +155,13 @@ internal static class Program
         for (var i = 0; i < 4; i++)
         {
             var edge = new RECT { Left = i, Top = i, Right = _rendered.Right - i, Bottom = _rendered.Bottom - i };
-            _ = FrameRect(dc, ref edge, border);
+            FrameRect(dc, ref edge, border);
         }
         DeleteObject(border);
-        _ = SetTextColor(dc, 0x00FFFFFF);
-        _ = SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, 0x00FFFFFF);
+        SetBkMode(dc, TRANSPARENT);
         var area = new RECT { Left = 16, Top = 16, Right = client.Right - 16, Bottom = client.Bottom - 16 };
-        _ = DrawText(dc, text, -1, ref area, 0);
+        DrawText(dc, text, -1, ref area, 0);
         EndPaint(hwnd, ref paint);
     }
 
