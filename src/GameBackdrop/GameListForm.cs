@@ -20,6 +20,8 @@ internal sealed class GameListForm : Form
     // A test copy's Browse: refilled from its folder each time it's shown.
     private readonly ContextMenuStrip _testFolderPrograms = new();
     private readonly DataGridView _grid;
+    private readonly Button _addExe;
+    private readonly Button _addOpen;
     private readonly Button _rename;
     private readonly Button _remove;
     private bool _loading;
@@ -81,10 +83,10 @@ internal sealed class GameListForm : Form
             if (e.RowIndex >= 0 && e.ColumnIndex is IconColumn or ExeColumn) BeginRename();
         };
 
-        var addExe = new Button { Text = "Add program…", AutoSize = true };
-        addExe.Click += (_, _) => AddByBrowsing(addExe);
-        var addOpen = new Button { Text = "Add from open windows…", AutoSize = true };
-        addOpen.Click += (_, _) => AddFromOpenWindows();
+        _addExe = new Button { Text = "Add program…", AutoSize = true };
+        _addExe.Click += (_, _) => AddByBrowsing(_addExe);
+        _addOpen = new Button { Text = "Add from open windows…", AutoSize = true };
+        _addOpen.Click += (_, _) => AddFromOpenWindows();
         _rename = new Button { Text = "Rename", AutoSize = true };
         _rename.Click += (_, _) => BeginRename();
         _remove = new Button { Text = "Remove", AutoSize = true };
@@ -94,7 +96,7 @@ internal sealed class GameListForm : Form
         CancelButton = close;
 
         Controls.Add(_grid);
-        Controls.Add(ButtonRow.Create([addExe, addOpen, _rename, _remove], [close]));
+        Controls.Add(ButtonRow.Create([_addExe, _addOpen, _rename, _remove], [close]));
 
         _model.Changed += QueueReload;
         Reload();
@@ -117,6 +119,13 @@ internal sealed class GameListForm : Form
             _model.Changed -= QueueReload;
             _icons.Dispose();
             _testFolderPrograms.Dispose();
+            // The form disposes its controls too; these are disposed here as well so the
+            // analyzer sees each field's owner (Dispose a second time does nothing).
+            _grid.Dispose();
+            _addExe.Dispose();
+            _addOpen.Dispose();
+            _rename.Dispose();
+            _remove.Dispose();
         }
         base.Dispose(disposing);
     }

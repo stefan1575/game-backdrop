@@ -121,9 +121,8 @@ internal static class Program
 
     private static void ToggleCloak(nint hwnd)
     {
-        _cloaked = !_cloaked;
-        var cloak = _cloaked ? 1 : 0;
-        DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, ref cloak, sizeof(int));
+        var cloak = _cloaked ? 0 : 1;
+        if (DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, ref cloak, sizeof(int)) >= 0) _cloaked = !_cloaked;
     }
 
     /// <summary>Change the client size and keep the current frame, the way a game's resolution change would.</summary>

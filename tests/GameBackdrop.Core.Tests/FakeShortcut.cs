@@ -3,7 +3,7 @@ using GameBackdrop.Core.Startup;
 namespace GameBackdrop.Core.Tests;
 
 /// <summary>The Startup folder's shortcut, in memory.</summary>
-public sealed class FakeShortcut : IStartupShortcut
+internal sealed class FakeShortcut : IStartupShortcut
 {
     public bool Exists { get; private set; }
     public int Creates { get; private set; }

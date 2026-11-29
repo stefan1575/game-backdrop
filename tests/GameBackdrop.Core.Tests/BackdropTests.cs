@@ -50,7 +50,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_windowed_game_gets_a_black_backdrop_over_its_whole_monitor_taskbar_included_directly_behind_it()
+    public void AWindowedGameGetsABlackBackdropOverItsWholeMonitorTaskbarIncludedDirectlyBehindIt()
     {
         StartController();
 
@@ -62,7 +62,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_windowed_game_on_the_second_monitor_gets_its_backdrop_there_only()
+    public void AWindowedGameOnTheSecondMonitorGetsItsBackdropThereOnly()
     {
         StartController();
 
@@ -74,7 +74,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_borderless_fullscreen_game_gets_no_backdrop_and_is_not_marked()
+    public void ABorderlessFullscreenGameGetsNoBackdropAndIsNotMarked()
     {
         StartController();
 
@@ -84,7 +84,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void An_unlisted_program_gets_no_backdrop_and_is_not_marked()
+    public void AnUnlistedProgramGetsNoBackdropAndIsNotMarked()
     {
         StartController();
 
@@ -92,7 +92,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_disabled_game_gets_no_backdrop_and_is_not_marked()
+    public void ADisabledGameGetsNoBackdropAndIsNotMarked()
     {
         _games[0].Enabled = false;
         StartController();
@@ -101,7 +101,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_game_the_app_may_not_touch_gets_no_backdrop_and_is_not_marked()
+    public void AGameTheAppMayNotTouchGetsNoBackdropAndIsNotMarked()
     {
         StartController();
 
@@ -111,7 +111,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void Another_app_coming_to_the_foreground_is_in_front_of_the_game_and_its_backdrop()
+    public void AnotherAppComingToTheForegroundIsInFrontOfTheGameAndItsBackdrop()
     {
         StartController();
         var game = OpenGame();
@@ -125,7 +125,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void The_game_brought_back_comes_in_front_with_its_backdrop_directly_behind_it()
+    public void TheGameBroughtBackComesInFrontWithItsBackdropDirectlyBehindIt()
     {
         StartController();
         var game = OpenGame();
@@ -139,7 +139,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void Minimising_the_game_hides_its_backdrop_and_restoring_it_shows_the_backdrop_behind_it()
+    public void MinimisingTheGameHidesItsBackdropAndRestoringItShowsTheBackdropBehindIt()
     {
         StartController();
         var game = OpenGame();
@@ -158,7 +158,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_game_restored_without_coming_to_the_front_gets_its_backdrop_back_directly_behind_it()
+    public void AGameRestoredWithoutComingToTheFrontGetsItsBackdropBackDirectlyBehindIt()
     {
         StartController();
         var game = OpenGame();
@@ -173,7 +173,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void The_game_hiding_its_window_hides_its_backdrop_and_showing_it_shows_the_backdrop_behind_it()
+    public void TheGameHidingItsWindowHidesItsBackdropAndShowingItShowsTheBackdropBehindIt()
     {
         StartController();
         var game = OpenGame();
@@ -191,7 +191,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_game_hidden_and_shown_again_covers_the_taskbar_again_while_it_is_in_front()
+    public void AGameHiddenAndShownAgainCoversTheTaskbarAgainWhileItIsInFront()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -210,7 +210,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_game_that_hides_and_shows_its_window_while_keeping_the_foreground_covers_the_taskbar_again()
+    public void AGameThatHidesAndShowsItsWindowWhileKeepingTheForegroundCoversTheTaskbarAgain()
     {
         StartController();
         var game = OpenGame();
@@ -223,7 +223,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_failed_mark_after_the_game_is_shown_again_leaves_its_backdrop_and_the_next_activation_marks_it()
+    public void AFailedMarkAfterTheGameIsShownAgainLeavesItsBackdropAndTheNextActivationMarksIt()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -247,7 +247,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_click_on_the_backdrop_brings_the_game_back_with_the_backdrop_directly_behind_it()
+    public void AClickOnTheBackdropBringsTheGameBackWithTheBackdropDirectlyBehindIt()
     {
         StartController();
         var game = OpenGame();
@@ -261,7 +261,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void Moving_the_game_to_the_other_monitor_moves_the_backdrop_there_and_centres_the_game_on_it()
+    public void MovingTheGameToTheOtherMonitorMovesTheBackdropThereAndCentresTheGameOnIt()
     {
         StartController();
         var game = OpenGame();
@@ -277,7 +277,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void Moving_the_game_within_its_monitor_changes_nothing()
+    public void MovingTheGameWithinItsMonitorChangesNothing()
     {
         StartController();
         var game = OpenGame();
@@ -292,7 +292,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void The_game_exiting_removes_its_backdrop()
+    public void TheGameExitingRemovesItsBackdrop()
     {
         StartController();
         var game = OpenGame();
@@ -305,7 +305,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void Quitting_removes_every_backdrop_puts_the_game_back_unmarked_and_leaves_a_fullscreen_game_alone()
+    public void QuittingRemovesEveryBackdropPutsTheGameBackUnmarkedAndLeavesAFullscreenGameAlone()
     {
         var controller = StartController();
         var game = OpenGame(left: 50, top: 60);
@@ -324,7 +324,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void The_taskbar_on_the_game_s_monitor_is_covered_only_while_the_game_is_in_front_and_not_after_quitting()
+    public void TheTaskbarOnTheGameSMonitorIsCoveredOnlyWhileTheGameIsInFrontAndNotAfterQuitting()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -344,7 +344,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_splash_replaced_by_the_game_window_loses_its_backdrop_and_mark_and_the_game_window_gets_them()
+    public void ASplashReplacedByTheGameWindowLosesItsBackdropAndMarkAndTheGameWindowGetsThem()
     {
         StartController();
         var process = _desktop.StartProcess(Novel);
@@ -361,7 +361,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_game_window_that_goes_fullscreen_while_its_splash_is_put_back_is_left_to_its_own_mode()
+    public void AGameWindowThatGoesFullscreenWhileItsSplashIsPutBackIsLeftToItsOwnMode()
     {
         StartController();
         var process = _desktop.StartProcess(Novel);
@@ -383,7 +383,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_game_already_running_when_the_app_starts_gets_a_backdrop()
+    public void AGameAlreadyRunningWhenTheAppStartsGetsABackdrop()
     {
         var game = OpenGame();
         var other = OpenOtherApp();
@@ -397,7 +397,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_restore_that_fails_at_quit_still_removes_the_backdrop_and_the_next_quit_puts_the_game_back()
+    public void ARestoreThatFailsAtQuitStillRemovesTheBackdropAndTheNextQuitPutsTheGameBack()
     {
         var controller = StartController();
         var game = OpenGame(left: 50, top: 60);
@@ -416,7 +416,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_failed_unmark_at_quit_is_retried_without_changing_the_frame_again()
+    public void AFailedUnmarkAtQuitIsRetriedWithoutChangingTheFrameAgain()
     {
         var controller = StartController();
         var game = OpenGame(left: 50, top: 60);
@@ -460,7 +460,7 @@ public sealed class BackdropTests
         _desktop.CloseWithEventPending(game);
         var rect = Rect.FromPosition(2500, 100, new Size(816, 639));
         var newcomer = sameGame
-            ? _desktop.OpenWithReusedHandle(game, process, FakeWindowSystem.Captioned with { ExStyle = WindowStyle.WS_EX_TOOLWINDOW }, rect, show: false)
+            ? _desktop.OpenWithReusedHandle(game, process, FakeWindowSystem.Captioned with { ExStyle = WindowStyle.ExToolWindow }, rect, show: false)
             : _desktop.OpenWithReusedHandle(game, _desktop.StartProcess(Notepad), FakeWindowSystem.Captioned, rect, show: false);
         newcomer.IsVisible = true;
         return (controller, oldBackdrop, other, newcomer, rect);
@@ -479,7 +479,7 @@ public sealed class BackdropTests
 
     [Theory]
     [MemberData(nameof(StaleEvents))]
-    public void An_event_for_a_destroyed_game_s_handle_does_not_touch_the_new_window_that_has_it(WindowEventKind kind, bool stale, bool sameGame)
+    public void AnEventForADestroyedGameSHandleDoesNotTouchTheNewWindowThatHasIt(WindowEventKind kind, bool stale, bool sameGame)
     {
         var (controller, oldBackdrop, other, newcomer, rect) = GameReplacedUnderItsHandle(sameGame);
         var style = newcomer.Style;
@@ -493,7 +493,7 @@ public sealed class BackdropTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void A_click_on_a_destroyed_game_s_backdrop_does_not_activate_the_new_window_that_has_its_handle(bool sameGame)
+    public void AClickOnADestroyedGameSBackdropDoesNotActivateTheNewWindowThatHasItsHandle(bool sameGame)
     {
         var (controller, oldBackdrop, other, newcomer, rect) = GameReplacedUnderItsHandle(sameGame);
         var style = newcomer.Style;
@@ -503,7 +503,7 @@ public sealed class BackdropTests
         AssertNewcomerUntouched(controller, oldBackdrop, other, newcomer, rect, style);
     }
     [Fact]
-    public void A_backdrop_that_cannot_be_created_still_lets_quitting_put_the_restyled_game_back()
+    public void ABackdropThatCannotBeCreatedStillLetsQuittingPutTheRestyledGameBack()
     {
         var controller = StartController();
         var game = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), 50, 60, show: false);
@@ -524,7 +524,7 @@ public sealed class BackdropTests
     [Theory]
     [InlineData(PortCall.ShowBackdrop)]
     [InlineData(PortCall.MarkFullscreen)]
-    public void A_setup_step_that_throws_after_the_backdrop_was_made_leaves_no_backdrop_after_quitting(PortCall failing)
+    public void ASetupStepThatThrowsAfterTheBackdropWasMadeLeavesNoBackdropAfterQuitting(PortCall failing)
     {
         var controller = StartController();
         var game = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), 50, 60, show: false);
@@ -563,7 +563,7 @@ public sealed class BackdropTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void A_game_replaced_while_quitting_puts_it_back_leaves_the_newcomer_s_own_fullscreen_mark(bool callSaysGone)
+    public void AGameReplacedWhileQuittingPutsItBackLeavesTheNewcomerSOwnFullscreenMark(bool callSaysGone)
     {
         var controller = StartController();
         var game = OpenGame();
@@ -579,7 +579,7 @@ public sealed class BackdropTests
     [Theory]
     [InlineData(PortCall.CreateBackdrop)]
     [InlineData(PortCall.ShowBackdrop)]
-    public void A_game_replaced_while_its_backdrop_is_made_gives_the_newcomer_no_backdrop_or_mark_and_quitting_leaves_nothing(PortCall during)
+    public void AGameReplacedWhileItsBackdropIsMadeGivesTheNewcomerNoBackdropOrMarkAndQuittingLeavesNothing(PortCall during)
     {
         var controller = StartController();
         var game = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), show: false);
@@ -599,7 +599,7 @@ public sealed class BackdropTests
     [Theory]
     [InlineData(1)] // the restyle
     [InlineData(2)] // the client-size correction: a menu bar on two rows is taller than the port predicts
-    public void A_game_replaced_while_it_is_restyled_gives_the_newcomer_no_backdrop_or_mark(int setFrameCall)
+    public void AGameReplacedWhileItIsRestyledGivesTheNewcomerNoBackdropOrMark(int setFrameCall)
     {
         var controller = StartController();
         var game = _desktop.Open(_desktop.StartProcess(Dota), FakeWindowSystem.Captioned, Rect.FromPosition(100, 100, new Size(816, 679)),
@@ -618,7 +618,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_game_replaced_while_it_is_moved_to_the_other_monitor_gets_no_backdrop_behind_the_newcomer()
+    public void AGameReplacedWhileItIsMovedToTheOtherMonitorGetsNoBackdropBehindTheNewcomer()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -634,7 +634,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void A_game_replaced_while_its_backdrop_is_ordered_on_coming_to_the_foreground_does_not_mark_the_newcomer()
+    public void AGameReplacedWhileItsBackdropIsOrderedOnComingToTheForegroundDoesNotMarkTheNewcomer()
     {
         var controller = StartController();
         var game = OpenGame();

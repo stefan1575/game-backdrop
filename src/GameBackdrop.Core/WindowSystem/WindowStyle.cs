@@ -6,30 +6,51 @@ namespace GameBackdrop.Core.WindowSystem;
 /// </summary>
 public readonly record struct WindowStyle(uint Style, uint ExStyle)
 {
-    public const uint WS_CAPTION = 0x00C00000;      // WS_BORDER | WS_DLGFRAME
-    public const uint WS_THICKFRAME = 0x00040000;
-    public const uint WS_SYSMENU = 0x00080000;
-    public const uint WS_MAXIMIZEBOX = 0x00010000;
-    public const uint WS_MAXIMIZE = 0x01000000;
-    public const uint WS_EX_DLGMODALFRAME = 0x00000001;
-    public const uint WS_EX_WINDOWEDGE = 0x00000100;
-    public const uint WS_EX_CLIENTEDGE = 0x00000200;
-    public const uint WS_EX_STATICEDGE = 0x00020000;
-    public const uint WS_EX_TOOLWINDOW = 0x00000080;
-    public const uint WS_POPUP = 0x80000000;
+    /// <summary>WS_CAPTION: a title bar (WS_BORDER | WS_DLGFRAME).</summary>
+    public const uint Caption = 0x00C00000;
+
+    /// <summary>WS_THICKFRAME: a sizing border.</summary>
+    public const uint ThickFrame = 0x00040000;
+
+    /// <summary>WS_SYSMENU: a window menu on the title bar.</summary>
+    public const uint SysMenu = 0x00080000;
+
+    /// <summary>WS_MAXIMIZEBOX: a maximise button.</summary>
+    public const uint MaximizeBox = 0x00010000;
+
+    /// <summary>WS_MAXIMIZE: the window is maximised.</summary>
+    public const uint Maximize = 0x01000000;
+
+    /// <summary>WS_EX_DLGMODALFRAME: a double border.</summary>
+    public const uint ExDlgModalFrame = 0x00000001;
+
+    /// <summary>WS_EX_WINDOWEDGE: a raised border.</summary>
+    public const uint ExWindowEdge = 0x00000100;
+
+    /// <summary>WS_EX_CLIENTEDGE: a sunken border.</summary>
+    public const uint ExClientEdge = 0x00000200;
+
+    /// <summary>WS_EX_STATICEDGE: a three-dimensional border.</summary>
+    public const uint ExStaticEdge = 0x00020000;
+
+    /// <summary>WS_EX_TOOLWINDOW: a tool window, kept out of the taskbar and alt-tab.</summary>
+    public const uint ExToolWindow = 0x00000080;
+
+    /// <summary>WS_POPUP: a pop-up window.</summary>
+    public const uint Popup = 0x80000000;
 
     // The bits that make a window's frame. Borderless takes these off, and WS_MAXIMIZE too; but
     // whether the frame is the one a window had goes by these alone, because WS_MAXIMIZE is a state
     // the window is in, not a frame a game sets.
-    private const uint FrameBits = WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MAXIMIZEBOX;
-    private const uint FrameExBits = WS_EX_DLGMODALFRAME | WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE | WS_EX_STATICEDGE;
+    private const uint FrameBits = Caption | ThickFrame | SysMenu | MaximizeBox;
+    private const uint FrameExBits = ExDlgModalFrame | ExWindowEdge | ExClientEdge | ExStaticEdge;
 
     // What Borderless takes off: every bit the app can owe a window.
-    private const uint StrippedBits = FrameBits | WS_MAXIMIZE;
+    private const uint StrippedBits = FrameBits | Maximize;
     private const uint StrippedExBits = FrameExBits;
 
-    public bool HasCaption => (Style & WS_CAPTION) == WS_CAPTION;
-    public bool IsToolWindow => (ExStyle & WS_EX_TOOLWINDOW) != 0;
+    public bool HasCaption => (Style & Caption) == Caption;
+    public bool IsToolWindow => (ExStyle & ExToolWindow) != 0;
 
     /// <summary>No bits set.</summary>
     public bool IsEmpty => Style == 0 && ExStyle == 0;
@@ -57,7 +78,7 @@ public readonly record struct WindowStyle(uint Style, uint ExStyle)
     /// WS_MAXIMIZE) still has the frame it had.
     /// </summary>
     public bool HasSameFrameAs(WindowStyle other) =>
-        (Style & (FrameBits | WS_POPUP)) == (other.Style & (FrameBits | WS_POPUP))
+        (Style & (FrameBits | Popup)) == (other.Style & (FrameBits | Popup))
         && (ExStyle & FrameExBits) == (other.ExStyle & FrameExBits);
 
     /// <summary>
@@ -65,7 +86,7 @@ public readonly record struct WindowStyle(uint Style, uint ExStyle)
     /// takes off, and WS_POPUP, from it; the rest (WS_EX_TOPMOST, WS_DISABLED) from these.
     /// </summary>
     public WindowStyle WithFrameOf(WindowStyle other) => new(
-        (Style & ~(StrippedBits | WS_POPUP)) | (other.Style & (StrippedBits | WS_POPUP)),
+        (Style & ~(StrippedBits | Popup)) | (other.Style & (StrippedBits | Popup)),
         (ExStyle & ~StrippedExBits) | (other.ExStyle & StrippedExBits));
 
     public override string ToString() => $"style=0x{Style:X8} ex=0x{ExStyle:X8}";

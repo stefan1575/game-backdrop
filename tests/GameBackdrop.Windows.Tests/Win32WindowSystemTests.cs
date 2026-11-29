@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -45,7 +46,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void A_window_minimised_before_it_is_put_back_reopens_at_its_original_size_and_position()
+    public void AWindowMinimisedBeforeItIsPutBackReopensAtItsOriginalSizeAndPosition()
     {
         var handle = new WindowHandle(_hwnd);
         var original = _windows.Describe(handle)!;
@@ -102,7 +103,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void An_open_window_is_listed_once_with_its_title_and_exe_and_the_app_s_own_windows_are_not()
+    public void AnOpenWindowIsListedOnceWithItsTitleAndExeAndTheAppsOwnWindowsAreNot()
     {
         using var second = StartTestWindow("--size 640x480");
         WaitFor(() => TestWindowOf(second.Id), "the second test window to open");
@@ -125,7 +126,44 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void The_foreground_window_is_the_one_the_user_is_in()
+    public void AnOpenWindowIsListedUnderItsOwnHandleWithTheTitleItHasNowAndTheExeOfItsProcess()
+    {
+        SetTitle(_hwnd, "Renamed test window");
+
+        var listed = Assert.Single(OpenWindows.List(), w => w.Handle == new WindowHandle(_hwnd));
+
+        Assert.Equal("Renamed test window", listed.Title);
+        var exe = _testWindow.MainModule?.FileName;
+        Assert.NotNull(exe);
+        Assert.Equal(exe, listed.ExePath, ignoreCase: true);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void AnOpenWindowWithNoTitleIsNotListed(string title)
+    {
+        SetTitle(_hwnd, title);
+
+        Assert.DoesNotContain(OpenWindows.List(), w => w.Handle == new WindowHandle(_hwnd));
+    }
+
+    // WM_SETTEXT from another process: Windows copies the text across, so a plain pointer will do.
+    private static void SetTitle(nint hwnd, string title)
+    {
+        var text = Marshal.StringToHGlobalUni(title);
+        try
+        {
+            Assert.NotEqual(0, SendMessage(hwnd, WM_SETTEXT, 0, text));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(text);
+        }
+    }
+
+    [Fact]
+    public void TheForegroundWindowIsTheOneTheUserIsIn()
     {
         if (!TryMakeForeground(_hwnd))
         {
@@ -137,7 +175,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void A_window_is_described_with_its_process_s_id_path_and_start_time()
+    public void AWindowIsDescribedWithItsProcessIdPathAndStartTime()
     {
         var info = _windows.Describe(new WindowHandle(_hwnd))!;
 
@@ -147,7 +185,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void A_window_keeps_its_lifetime_when_it_changes_itself()
+    public void AWindowKeepsItsLifetimeWhenItChangesItself()
     {
         var handle = new WindowHandle(_hwnd);
         var before = _windows.Describe(handle)!;
@@ -158,7 +196,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void Describing_takes_in_a_window_s_destruction_first()
+    public void DescribingTakesInAWindowsDestructionFirst()
     {
         var handle = new WindowHandle(_hwnd);
         var lifetime = _windows.Describe(handle)!.Lifetime;
@@ -172,7 +210,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void Describing_any_window_takes_in_destructions_queued_behind_a_posted_message()
+    public void DescribingAnyWindowTakesInDestructionsQueuedBehindAPostedMessage()
     {
         // The tray app's thread nearly always has posted messages waiting (WinForms posts its
         // own, and the controller's events are posted): every destruction queued behind one must
@@ -200,7 +238,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void A_backdrop_covers_the_bounds_it_is_given_directly_behind_the_window()
+    public void ABackdropCoversTheBoundsItIsGivenDirectlyBehindTheWindow()
     {
         var bounds = _windows.Describe(new WindowHandle(_hwnd))!.Monitor.Bounds;
         var backdrop = _windows.CreateBackdrop();
@@ -219,7 +257,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void A_backdrop_shown_behind_the_foreground_window_raises_that_window_to_the_top_first()
+    public void ABackdropShownBehindTheForegroundWindowRaisesThatWindowToTheTopFirst()
     {
         // Windows makes a window the foreground (and raises EVENT_SYSTEM_FOREGROUND) a moment
         // before the window's own thread raises it: a backdrop ordered behind it in that gap would
@@ -250,7 +288,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void A_backdrop_shown_behind_a_window_that_is_not_the_foreground_does_not_raise_it()
+    public void ABackdropShownBehindAWindowThatIsNotTheForegroundDoesNotRaiseIt()
     {
         // A third window is the foreground (Windows never raises a window above that one, so a
         // raise would only show against a window that isn't), and the other window sits above
@@ -284,7 +322,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void A_backdrop_shown_behind_a_topmost_window_stays_out_of_the_topmost_band(bool targetIsForeground)
+    public void ABackdropShownBehindATopmostWindowStaysOutOfTheTopmostBand(bool targetIsForeground)
     {
         // A windowed game can be topmost (Borderless keeps the bit). Ordered directly behind it,
         // the backdrop would sit above any topmost window below the game, and Windows makes a
@@ -342,7 +380,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void A_new_backdrop_behind_a_topmost_window_in_the_background_stays_below_the_active_app(bool appHoldsTheForeground)
+    public void ANewBackdropBehindATopmostWindowInTheBackgroundStaysBelowTheActiveApp(bool appHoldsTheForeground)
     {
         // The game is topmost, but the user is in an ordinary app: the tray app started, or the
         // game was shown, while they were elsewhere. A fresh backdrop has no safe place to keep.
@@ -394,7 +432,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     private static bool IsTopmost(nint hwnd) => ((uint)GetWindowLongPtr(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
 
     [Fact]
-    public void Showing_a_backdrop_does_not_take_the_foreground()
+    public void ShowingABackdropDoesNotTakeTheForeground()
     {
         var bounds = _windows.Describe(new WindowHandle(_hwnd))!.Monitor.Bounds;
         var before = GetForegroundWindow();
@@ -405,7 +443,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void A_hidden_backdrop_is_not_visible_and_a_destroyed_one_is_gone()
+    public void AHiddenBackdropIsNotVisibleAndADestroyedOneIsGone()
     {
         var bounds = _windows.Describe(new WindowHandle(_hwnd))!.Monitor.Bounds;
         var backdrop = _windows.CreateBackdrop();
@@ -425,7 +463,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     [InlineData(WM_LBUTTONDOWN)]
     [InlineData(WM_RBUTTONDOWN)]
     [InlineData(WM_MBUTTONDOWN)]
-    public void A_click_on_a_backdrop_raises_BackdropClicked_and_does_not_activate_it(uint button)
+    public void AClickOnABackdropRaisesBackdropClickedAndDoesNotActivateIt(uint button)
     {
         var bounds = _windows.Describe(new WindowHandle(_hwnd))!.Monitor.Bounds;
         var backdrop = _windows.CreateBackdrop();
@@ -441,7 +479,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void Hiding_a_window_raises_Hidden_with_its_lifetime()
+    public void HidingAWindowRaisesHiddenWithItsLifetime()
     {
         var handle = new WindowHandle(_hwnd);
         var lifetime = _windows.Describe(handle)!.Lifetime;
@@ -457,7 +495,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void Cloaking_a_window_raises_Cloaked_and_uncloaking_it_raises_Uncloaked_and_Describe_says_which_it_is()
+    public void CloakingAWindowRaisesCloakedAndUncloakingItRaisesUncloakedAndDescribeSaysWhichItIs()
     {
         // A switch to another virtual desktop cloaks a window; switching desktops in a test would
         // move the signed-in user's screen, so the test window cloaks itself instead (C), which
@@ -488,7 +526,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void Marking_a_window_fullscreen_and_back_succeeds()
+    public void MarkingAWindowFullscreenAndBackSucceeds()
     {
         // xUnit 2 has no runtime skip: with no shell taskbar (a CI runner without Explorer) there
         // is nothing to tell, so the test passes without checking.
@@ -500,7 +538,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void Marking_or_activating_a_window_that_is_gone_says_so()
+    public void MarkingOrActivatingAWindowThatIsGoneSaysSo()
     {
         var handle = new WindowHandle(_hwnd);
         _testWindow.Kill();
@@ -512,7 +550,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void Clipping_keeps_the_cursor_inside_the_game_s_client_area_and_releasing_frees_it()
+    public void ClippingKeepsTheCursorInsideTheGamesClientAreaAndReleasingFreesIt()
     {
         var area = _windows.Describe(new WindowHandle(_hwnd))!.Client;
         if (!CursorCanBeClipped(out var free)) return;
@@ -533,7 +571,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
-    public void Releasing_leaves_a_clip_another_program_set_since_alone()
+    public void ReleasingLeavesAClipAnotherProgramSetSinceAlone()
     {
         var area = _windows.Describe(new WindowHandle(_hwnd))!.Client;
         if (!CursorCanBeClipped(out _)) return;
@@ -633,13 +671,21 @@ public sealed class Win32WindowSystemTests : IDisposable
         nint found = 0;
         EnumWindows((hwnd, _) =>
         {
-            GetWindowThreadProcessId(hwnd, out var pid);
+            if (GetWindowThreadProcessId(hwnd, out var pid) == 0) return SkipIfGone();
             var name = new StringBuilder(64);
-            GetClassName(hwnd, name, name.Capacity);
+            if (GetClassName(hwnd, name, name.Capacity) == 0) return SkipIfGone();
             if (pid == processId && name.ToString() == "GameBackdropTestWindow" && IsWindowVisible(hwnd)) found = hwnd;
             return found == 0;
         }, 0);
         return found;
+    }
+
+    /// <summary>A window closed during the enumeration can't be the one sought; any other failure fails the test.</summary>
+    private static bool SkipIfGone()
+    {
+        var error = Marshal.GetLastPInvokeError();
+        if (error != ERROR_INVALID_WINDOW_HANDLE) throw new Win32Exception(error);
+        return true;
     }
 
     private sealed class RunAtOnce : SynchronizationContext
@@ -651,9 +697,10 @@ public sealed class Win32WindowSystemTests : IDisposable
     private const int GWL_STYLE = -16, GWL_EXSTYLE = -20;
     private const uint GW_HWNDNEXT = 2;
     private const uint WS_EX_TOPMOST = 0x8, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
-    private const uint WM_KEYDOWN = 0x0100;
+    private const uint WM_KEYDOWN = 0x0100, WM_SETTEXT = 0x000C;
     private const uint WM_MOUSEACTIVATE = 0x0021, WM_LBUTTONDOWN = 0x0201, WM_RBUTTONDOWN = 0x0204, WM_MBUTTONDOWN = 0x0207;
     private const uint HTCLIENT = 1;
+    private const int ERROR_INVALID_WINDOW_HANDLE = 1400;
     private const nint MA_NOACTIVATE = 3;
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT { public int Left, Top, Right, Bottom; }
@@ -689,8 +736,8 @@ public sealed class Win32WindowSystemTests : IDisposable
     [DllImport("user32.dll")] private static extern nint GetDesktopWindow();
     private delegate bool EnumWindowsProc(nint hwnd, nint lParam);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc proc, nint lParam);
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(nint hwnd, StringBuilder name, int max);
+    [DllImport("user32.dll", SetLastError = true)] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)] private static extern int GetClassName(nint hwnd, StringBuilder name, int max);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint hwnd);
     [DllImport("user32.dll")] private static extern bool IsWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern bool IsIconic(nint hwnd);

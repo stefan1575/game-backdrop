@@ -35,8 +35,7 @@ public static class OpenWindows
         if (((uint)GetWindowLongPtr(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0) return null;
         // Cloaked windows (suspended Store apps, other virtual desktops) are "visible" but not on screen.
         if (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out var cloaked, sizeof(int)) == 0 && cloaked != 0) return null;
-        GetWindowThreadProcessId(hwnd, out var processId);
-        if (processId == ownProcess) return null;
+        if (GetWindowThreadProcessId(hwnd, out var processId) == 0 || processId == ownProcess) return null;
 
         var title = Title(hwnd);
         if (string.IsNullOrWhiteSpace(title)) return null;
@@ -49,7 +48,6 @@ public static class OpenWindows
         var length = GetWindowTextLength(hwnd);
         if (length <= 0) return "";
         var text = new StringBuilder(length + 1);
-        GetWindowText(hwnd, text, text.Capacity);
-        return text.ToString();
+        return GetWindowText(hwnd, text, text.Capacity) > 0 ? text.ToString() : "";
     }
 }

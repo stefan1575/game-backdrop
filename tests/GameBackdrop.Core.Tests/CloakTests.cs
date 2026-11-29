@@ -47,7 +47,7 @@ public sealed class CloakTests
     private void AssertNoVisibleBackdrop() => Assert.Empty(_desktop.VisibleBackdropsOn(Primary));
 
     [Fact]
-    public void Cloaking_the_game_hides_its_backdrop_and_uncloaking_it_shows_the_backdrop_behind_it()
+    public void CloakingTheGameHidesItsBackdropAndUncloakingItShowsTheBackdropBehindIt()
     {
         StartController();
         var game = OpenGame();
@@ -66,7 +66,7 @@ public sealed class CloakTests
     }
 
     [Fact]
-    public void Switching_to_an_empty_desktop_leaves_nothing_black_and_switching_back_brings_the_backdrop_back()
+    public void SwitchingToAnEmptyDesktopLeavesNothingBlackAndSwitchingBackBringsTheBackdropBack()
     {
         StartController();
         var game = OpenGame();
@@ -83,7 +83,7 @@ public sealed class CloakTests
     }
 
     [Fact]
-    public void The_game_coming_to_the_front_before_it_is_uncloaked_gets_its_backdrop_only_once_it_is_uncloaked()
+    public void TheGameComingToTheFrontBeforeItIsUncloakedGetsItsBackdropOnlyOnceItIsUncloaked()
     {
         // Windows uncloaks the game a moment after the switch back: its Foreground event can come first.
         StartController();
@@ -100,7 +100,7 @@ public sealed class CloakTests
     }
 
     [Fact]
-    public void Cloaking_the_game_keeps_its_restyle_and_its_fullscreen_mark()
+    public void CloakingTheGameKeepsItsRestyleAndItsFullscreenMark()
     {
         StartController();
         var game = OpenGame();
@@ -114,7 +114,7 @@ public sealed class CloakTests
     }
 
     [Fact]
-    public void A_game_already_cloaked_when_the_app_starts_is_restyled_but_gets_its_backdrop_only_once_uncloaked()
+    public void AGameAlreadyCloakedWhenTheAppStartsIsRestyledButGetsItsBackdropOnlyOnceUncloaked()
     {
         var game = OpenGame();
         game.IsCloaked = true;
@@ -131,7 +131,7 @@ public sealed class CloakTests
     }
 
     [Fact]
-    public void A_game_shown_while_cloaked_is_restyled_but_gets_its_backdrop_only_once_uncloaked()
+    public void AGameShownWhileCloakedIsRestyledButGetsItsBackdropOnlyOnceUncloaked()
     {
         StartController();
         var game = OpenGame(show: false);
@@ -148,7 +148,7 @@ public sealed class CloakTests
     }
 
     [Fact]
-    public void A_fullscreen_game_that_goes_windowed_while_cloaked_is_restyled_but_gets_its_backdrop_only_once_uncloaked()
+    public void AFullscreenGameThatGoesWindowedWhileCloakedIsRestyledButGetsItsBackdropOnlyOnceUncloaked()
     {
         StartController();
         var game = _desktop.OpenPopup(_desktop.StartProcess(Dota), Primary.Bounds);
@@ -167,7 +167,7 @@ public sealed class CloakTests
     }
 
     [Fact]
-    public void A_game_cloaked_then_minimised_gets_its_backdrop_back_only_once_it_is_both_uncloaked_and_restored()
+    public void AGameCloakedThenMinimisedGetsItsBackdropBackOnlyOnceItIsBothUncloakedAndRestored()
     {
         StartController();
         var game = OpenGame();
@@ -185,7 +185,7 @@ public sealed class CloakTests
     }
 
     [Fact]
-    public void A_game_minimised_then_cloaked_gets_its_backdrop_back_only_once_it_is_both_restored_and_uncloaked()
+    public void AGameMinimisedThenCloakedGetsItsBackdropBackOnlyOnceItIsBothRestoredAndUncloaked()
     {
         StartController();
         var game = OpenGame();
@@ -203,7 +203,7 @@ public sealed class CloakTests
     }
 
     [Fact]
-    public void A_game_that_closes_while_cloaked_loses_its_backdrop_and_is_forgotten()
+    public void AGameThatClosesWhileCloakedLosesItsBackdropAndIsForgotten()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -217,7 +217,7 @@ public sealed class CloakTests
     }
 
     [Fact]
-    public void Quitting_while_the_game_is_cloaked_puts_it_back_as_it_was()
+    public void QuittingWhileTheGameIsCloakedPutsItBackAsItWas()
     {
         var game = OpenGame();
         var original = (game.Style, game.Outer);
@@ -233,7 +233,7 @@ public sealed class CloakTests
     }
 
     [Fact]
-    public void Cloaking_the_game_frees_the_mouse_and_uncloaking_it_keeps_the_mouse_inside_again()
+    public void CloakingTheGameFreesTheMouseAndUncloakingItKeepsTheMouseInsideAgain()
     {
         StartController();
         var game = OpenGame();
@@ -249,7 +249,7 @@ public sealed class CloakTests
     }
 
     [Fact]
-    public void A_game_cloaked_while_it_keeps_the_foreground_frees_the_mouse()
+    public void AGameCloakedWhileItKeepsTheForegroundFreesTheMouse()
     {
         // Cloaked for another reason than a desktop switch, with nothing else to take the foreground.
         StartController();

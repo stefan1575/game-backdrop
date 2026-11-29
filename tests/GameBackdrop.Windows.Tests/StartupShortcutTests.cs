@@ -11,7 +11,7 @@ public sealed class StartupShortcutTests : IDisposable
     }
 
     [Fact]
-    public void Create_writes_a_shortcut_that_starts_the_app_with_its_arguments()
+    public void CreateWritesAShortcutThatStartsTheAppWithItsArguments()
     {
         var shortcut = new StartupShortcut(_folder, @"C:\Tools\GameBackdrop.exe", "--settings \"D:\\My Settings\\s.json\"");
 
@@ -25,7 +25,7 @@ public sealed class StartupShortcutTests : IDisposable
     }
 
     [Fact]
-    public void Create_replaces_a_shortcut_to_an_exe_that_moved()
+    public void CreateReplacesAShortcutToAnExeThatMoved()
     {
         new StartupShortcut(_folder, @"C:\Old\GameBackdrop.exe", "").Create();
 
@@ -37,7 +37,7 @@ public sealed class StartupShortcutTests : IDisposable
     }
 
     [Fact]
-    public void Remove_deletes_the_shortcut_and_is_harmless_when_it_is_gone()
+    public void RemoveDeletesTheShortcutAndIsHarmlessWhenItIsGone()
     {
         var shortcut = new StartupShortcut(_folder, @"C:\Tools\GameBackdrop.exe", "");
         shortcut.Create();

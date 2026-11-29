@@ -48,7 +48,7 @@ public sealed class HandOverTests
     }
 
     [Fact]
-    public void A_game_that_cannot_be_put_back_stops_the_hand_over_and_this_copy_carries_on()
+    public void AGameThatCannotBePutBackStopsTheHandOverAndThisCopyCarriesOn()
     {
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
@@ -68,7 +68,7 @@ public sealed class HandOverTests
     }
 
     [Fact]
-    public void A_restore_that_succeeds_on_a_retry_hands_over()
+    public void ARestoreThatSucceedsOnARetryHandsOver()
     {
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
@@ -83,7 +83,7 @@ public sealed class HandOverTests
     }
 
     [Fact]
-    public void The_copy_taking_over_starts_only_after_every_game_is_back_so_quitting_it_puts_them_back()
+    public void TheCopyTakingOverStartsOnlyAfterEveryGameIsBackSoQuittingItPutsThemBack()
     {
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
@@ -109,7 +109,7 @@ public sealed class HandOverTests
     }
 
     [Fact]
-    public void A_replacement_that_does_not_start_leaves_this_copy_running_with_its_games_changed_again()
+    public void AReplacementThatDoesNotStartLeavesThisCopyRunningWithItsGamesChangedAgain()
     {
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
@@ -129,7 +129,7 @@ public sealed class HandOverTests
     }
 
     [Fact]
-    public void A_game_whose_unmark_failed_is_unmarked_and_changed_again_when_this_copy_carries_on()
+    public void AGameWhoseUnmarkFailedIsUnmarkedAndChangedAgainWhenThisCopyCarriesOn()
     {
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
@@ -145,7 +145,7 @@ public sealed class HandOverTests
     }
 
     [Fact]
-    public void A_game_whose_unmark_fails_throughout_is_changed_again_and_blacked_out_when_this_copy_carries_on()
+    public void AGameWhoseUnmarkFailsThroughoutIsChangedAgainAndBlackedOutWhenThisCopyCarriesOn()
     {
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
@@ -170,7 +170,7 @@ public sealed class HandOverTests
     }
 
     [Fact]
-    public void A_game_half_put_back_gets_its_whole_frame_again_when_this_copy_carries_on()
+    public void AGameHalfPutBackGetsItsWholeFrameAgainWhenThisCopyCarriesOn()
     {
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
@@ -187,7 +187,7 @@ public sealed class HandOverTests
     }
 
     [Fact]
-    public void A_game_left_minimised_by_a_failed_hand_over_is_changed_again_when_it_is_restored()
+    public void AGameLeftMinimisedByAFailedHandOverIsChangedAgainWhenItIsRestored()
     {
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
@@ -206,7 +206,7 @@ public sealed class HandOverTests
     }
 
     [Fact]
-    public void The_administrator_notice_is_not_raised_again_when_this_copy_carries_on()
+    public void TheAdministratorNoticeIsNotRaisedAgainWhenThisCopyCarriesOn()
     {
         var controller = StartController();
         var notices = 0;
@@ -222,7 +222,7 @@ public sealed class HandOverTests
     // without a backdrop too, before any Stop. The user turned that game off: a failed hand-over
     // must not change it again, as it does a game the hand-over's own Stop left part-way.
     [Fact]
-    public void A_game_toggled_off_before_a_failed_hand_over_stays_off()
+    public void AGameToggledOffBeforeAFailedHandOverStaysOff()
     {
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);

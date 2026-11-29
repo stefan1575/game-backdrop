@@ -89,7 +89,8 @@ public sealed class Win32WindowSystem : IWindowSystem, IDisposable
         CatchUp();
         var hwnd = window.Value;
         if (!IsWindow(hwnd)) return null;
-        GetWindowThreadProcessId(hwnd, out var processId);
+        // A zero thread id means the window has gone since IsWindow.
+        if (GetWindowThreadProcessId(hwnd, out var processId) == 0) return null;
         if (!GetWindowRect(hwnd, out var outer) || !GetClientRect(hwnd, out var client)) return null;
         var origin = new POINT();
         ClientToScreen(hwnd, ref origin);

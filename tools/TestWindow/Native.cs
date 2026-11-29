@@ -1,5 +1,9 @@
 using System.Runtime.InteropServices;
 
+// Every DLL this assembly imports is a Windows system DLL, so load them only from System32,
+// never from the app's folder or the current directory.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace TestWindow;
 
 internal static class Native
@@ -25,16 +29,16 @@ internal static class Native
     public const uint DWMWA_CLOAK = 13;
     public static readonly nint DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4;
 
-    public delegate nint WndProc(nint hwnd, uint msg, nint wParam, nint lParam);
+    internal delegate nint WndProc(nint hwnd, uint msg, nint wParam, nint lParam);
 
     [StructLayout(LayoutKind.Sequential)]
-    public struct RECT
+    internal struct RECT
     {
         public int Left, Top, Right, Bottom;
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    public struct MONITORINFO
+    internal struct MONITORINFO
     {
         public int cbSize;
         public RECT rcMonitor;
@@ -43,7 +47,7 @@ internal static class Native
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    public struct MSG
+    internal struct MSG
     {
         public nint hwnd;
         public uint message;
@@ -54,7 +58,7 @@ internal static class Native
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    public struct PAINTSTRUCT
+    internal struct PAINTSTRUCT
     {
         public nint hdc;
         public int fErase;
@@ -65,7 +69,7 @@ internal static class Native
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    public struct WNDCLASSEX
+    internal struct WNDCLASSEX
     {
         public int cbSize;
         public uint style;

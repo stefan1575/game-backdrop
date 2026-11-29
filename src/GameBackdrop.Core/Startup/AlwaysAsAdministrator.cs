@@ -44,6 +44,7 @@ public sealed class AlwaysAsAdministrator(AdministratorTask task, StartAtLogon s
     public HandOverResult? TurnOn(bool elevated, BackdropController controller, Func<bool> startElevatedCopy,
         int retries = 0, Action? beforeRetry = null)
     {
+        ArgumentNullException.ThrowIfNull(controller);
         if (!elevated) return controller.HandOver(startElevatedCopy, retries, beforeRetry);
         SetUp();
         return null;

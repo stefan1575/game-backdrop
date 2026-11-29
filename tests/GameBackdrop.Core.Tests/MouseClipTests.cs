@@ -33,7 +33,7 @@ public sealed class MouseClipTests
     private FakeWindow OpenOtherApp() => _desktop.OpenWindowed(_desktop.StartProcess(Notepad), new Size(640, 480), 50, 50);
 
     [Fact]
-    public void A_backdropped_game_in_front_keeps_the_mouse_inside_its_client_area()
+    public void ABackdroppedGameInFrontKeepsTheMouseInsideItsClientArea()
     {
         StartController();
 
@@ -44,7 +44,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void Another_app_coming_to_the_front_frees_the_mouse()
+    public void AnotherAppComingToTheFrontFreesTheMouse()
     {
         StartController();
         OpenGame();
@@ -55,7 +55,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void Alt_tabbing_back_to_the_game_keeps_the_mouse_inside_it_again()
+    public void AltTabbingBackToTheGameKeepsTheMouseInsideItAgain()
     {
         StartController();
         var game = OpenGame();
@@ -72,7 +72,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void Clicking_the_black_hands_focus_back_to_the_game_and_keeps_the_mouse_inside_it()
+    public void ClickingTheBlackHandsFocusBackToTheGameAndKeepsTheMouseInsideIt()
     {
         StartController();
         var game = OpenGame();
@@ -87,7 +87,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void Minimising_the_game_frees_the_mouse_and_restoring_it_keeps_the_mouse_inside_again()
+    public void MinimisingTheGameFreesTheMouseAndRestoringItKeepsTheMouseInsideAgain()
     {
         StartController();
         var game = OpenGame();
@@ -104,7 +104,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void A_game_minimised_while_it_is_the_only_window_frees_the_mouse()
+    public void AGameMinimisedWhileItIsTheOnlyWindowFreesTheMouse()
     {
         StartController();
         var game = OpenGame();
@@ -116,7 +116,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void The_game_hiding_its_window_frees_the_mouse_even_while_it_keeps_the_foreground()
+    public void TheGameHidingItsWindowFreesTheMouseEvenWhileItKeepsTheForeground()
     {
         StartController();
         var game = OpenGame();
@@ -131,7 +131,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void The_game_exiting_frees_the_mouse()
+    public void TheGameExitingFreesTheMouse()
     {
         StartController();
         var game = OpenGame();
@@ -142,7 +142,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void Quitting_the_app_frees_the_mouse()
+    public void QuittingTheAppFreesTheMouse()
     {
         var controller = StartController();
         OpenGame();
@@ -153,11 +153,11 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void A_splash_window_replaced_by_the_game_s_main_window_hands_the_mouse_to_the_main_window()
+    public void ASplashWindowReplacedByTheGameSMainWindowHandsTheMouseToTheMainWindow()
     {
         StartController();
         var process = _desktop.StartProcess(Dota);
-        var splash = _desktop.Open(process, new WindowStyle(0x86000000 | WindowStyle.WS_THICKFRAME, 0), Rect.FromPosition(100, 100, new Size(400, 300)));
+        var splash = _desktop.Open(process, new WindowStyle(0x86000000 | WindowStyle.ThickFrame, 0), Rect.FromPosition(100, 100, new Size(400, 300)));
         Assert.Equal(splash.Client, _desktop.CursorClip);
 
         var main = _desktop.OpenWindowed(process, new Size(1280, 720));
@@ -167,7 +167,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void The_mouse_follows_the_game_s_client_area_when_the_game_moves_or_resizes_itself()
+    public void TheMouseFollowsTheGameSClientAreaWhenTheGameMovesOrResizesItself()
     {
         StartController();
         var game = OpenGame();
@@ -180,7 +180,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void The_mouse_follows_the_game_to_another_monitor()
+    public void TheMouseFollowsTheGameToAnotherMonitor()
     {
         StartController();
         var game = OpenGame();
@@ -192,7 +192,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void A_game_moving_while_another_app_is_in_front_leaves_the_mouse_free()
+    public void AGameMovingWhileAnotherAppIsInFrontLeavesTheMouseFree()
     {
         StartController();
         var game = OpenGame();
@@ -204,7 +204,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void A_late_foreground_event_for_a_game_the_user_has_left_leaves_the_mouse_free()
+    public void ALateForegroundEventForAGameTheUserHasLeftLeavesTheMouseFree()
     {
         StartController();
         var game = OpenGame();
@@ -216,7 +216,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void A_game_with_keep_mouse_inside_off_never_holds_the_mouse()
+    public void AGameWithKeepMouseInsideOffNeverHoldsTheMouse()
     {
         StartController();
         var game = OpenGame(Novel);
@@ -231,7 +231,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void Switching_from_a_game_that_holds_the_mouse_to_one_that_does_not_frees_it()
+    public void SwitchingFromAGameThatHoldsTheMouseToOneThatDoesNotFreesIt()
     {
         StartController();
         OpenGame(Dota);
@@ -242,7 +242,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void A_game_in_its_own_fullscreen_mode_is_left_to_handle_the_mouse_itself()
+    public void AGameInItsOwnFullscreenModeIsLeftToHandleTheMouseItself()
     {
         StartController();
 
@@ -252,7 +252,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void A_disabled_game_never_holds_the_mouse()
+    public void ADisabledGameNeverHoldsTheMouse()
     {
         _games[0].Enabled = false;
         StartController();
@@ -263,7 +263,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void A_game_already_in_front_when_the_app_starts_keeps_the_mouse_inside_at_once()
+    public void AGameAlreadyInFrontWhenTheAppStartsKeepsTheMouseInsideAtOnce()
     {
         var game = OpenGame();
 
@@ -273,7 +273,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void A_game_already_running_behind_another_app_when_the_app_starts_leaves_the_mouse_free()
+    public void AGameAlreadyRunningBehindAnotherAppWhenTheAppStartsLeavesTheMouseFree()
     {
         OpenGame();
         OpenOtherApp();
@@ -284,7 +284,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void Freeing_the_mouse_leaves_a_clip_the_game_set_itself_alone()
+    public void FreeingTheMouseLeavesAClipTheGameSetItselfAlone()
     {
         var controller = StartController();
         var game = OpenGame();

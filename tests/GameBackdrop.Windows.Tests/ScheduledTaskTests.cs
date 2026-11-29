@@ -22,7 +22,7 @@ public sealed class ScheduledTaskTests : IDisposable
     }
 
     [Fact]
-    public void No_task_reads_as_none_and_deleting_it_is_harmless()
+    public void NoTaskReadsAsNoneAndDeletingItIsHarmless()
     {
         var task = Task();
 
@@ -31,7 +31,7 @@ public sealed class ScheduledTaskTests : IDisposable
     }
 
     [Fact]
-    public void A_registered_task_reads_back_its_exe_and_whether_it_starts_at_logon()
+    public void ARegisteredTaskReadsBackItsExeAndWhetherItStartsAtLogon()
     {
         var task = Task();
 
@@ -43,7 +43,7 @@ public sealed class ScheduledTaskTests : IDisposable
     }
 
     [Fact]
-    public void Running_the_task_starts_its_exe()
+    public void RunningTheTaskStartsItsExe()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_marker)!);
         var task = Task($"/c type nul > \"{_marker}\"");
@@ -56,7 +56,7 @@ public sealed class ScheduledTaskTests : IDisposable
     }
 
     [Fact]
-    public void Deleting_the_task_removes_it_and_its_empty_folder()
+    public void DeletingTheTaskRemovesItAndItsEmptyFolder()
     {
         var task = Task();
         task.Register(atLogon: true);
@@ -68,7 +68,7 @@ public sealed class ScheduledTaskTests : IDisposable
     }
 
     [Fact]
-    public void A_settings_run_has_a_task_name_of_its_own_from_its_path()
+    public void ASettingsRunHasATaskNameOfItsOwnFromItsPath()
     {
         var real = ScheduledTask.NameFor(null);
         var test = ScheduledTask.NameFor(@"C:\Temp\a\settings.json");

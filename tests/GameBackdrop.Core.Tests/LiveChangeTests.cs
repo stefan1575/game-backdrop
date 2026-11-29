@@ -69,7 +69,7 @@ public sealed class LiveChangeTests
     // --- Windowed to fullscreen ---
 
     [Fact]
-    public void A_restyled_game_that_switches_to_fullscreen_loses_its_backdrop_and_mark_and_keeps_its_own_mode()
+    public void ARestyledGameThatSwitchesToFullscreenLosesItsBackdropAndMarkAndKeepsItsOwnMode()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -82,7 +82,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_captioned_game_that_resizes_to_its_monitor_s_size_while_stripped_keeps_its_backdrop_and_quitting_puts_its_title_bar_back()
+    public void ACaptionedGameThatResizesToItsMonitorSSizeWhileStrippedKeepsItsBackdropAndQuittingPutsItsTitleBarBack()
     {
         // The game still has its title bar as far as it knows: a client area of the monitor's
         // size is a resolution change, as it is for a captioned game the app first sees that way.
@@ -101,7 +101,7 @@ public sealed class LiveChangeTests
     }
 
     /// <summary>A frameless game with a resize border (no title bar): stripping it changes its style.</summary>
-    private static readonly WindowStyle ThickPopup = new(FakeWindowSystem.Popup.Style | WindowStyle.WS_THICKFRAME, 0);
+    private static readonly WindowStyle ThickPopup = new(FakeWindowSystem.Popup.Style | WindowStyle.ThickFrame, 0);
 
     /// <summary>A <see cref="ThickPopup"/> game with an 800x600 client area at 108,108, restyled to 800x600 at 560,240.</summary>
     private FakeWindow OpenThickPopupGame(bool menu = false) =>
@@ -110,7 +110,7 @@ public sealed class LiveChangeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)] // its frame isn't the same all round: the client area is measured into place
-    public void A_frameless_game_that_fills_its_monitor_while_still_stripped_gets_its_own_style_back_and_stays_filling_it(bool menu)
+    public void AFramelessGameThatFillsItsMonitorWhileStillStrippedGetsItsOwnStyleBackAndStaysFillingIt(bool menu)
     {
         var controller = StartController();
         var game = OpenThickPopupGame(menu);
@@ -134,7 +134,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void Putting_a_released_game_s_own_style_back_is_retried_on_quit_when_it_fails()
+    public void PuttingAReleasedGameSOwnStyleBackIsRetriedOnQuitWhenItFails()
     {
         var controller = StartController();
         var game = OpenThickPopupGame();
@@ -151,7 +151,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void Quitting_leaves_a_game_that_went_fullscreen_in_its_own_mode()
+    public void QuittingLeavesAGameThatWentFullscreenInItsOwnMode()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -166,7 +166,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_failed_unmark_when_the_game_goes_fullscreen_is_retried_on_quit_without_touching_its_frame()
+    public void AFailedUnmarkWhenTheGameGoesFullscreenIsRetriedOnQuitWithoutTouchingItsFrame()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -184,7 +184,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_captioned_game_whose_client_area_is_its_monitor_s_size_keeps_its_backdrop_once_stripped()
+    public void ACaptionedGameWhoseClientAreaIsItsMonitorSSizeKeepsItsBackdropOnceStripped()
     {
         var controller = StartController();
         var game = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(1920, 1080), left: 0, top: 0);
@@ -199,7 +199,7 @@ public sealed class LiveChangeTests
     // --- Fullscreen to windowed ---
 
     [Fact]
-    public void A_fullscreen_game_that_switches_to_windowed_is_restyled_centred_and_backdropped()
+    public void AFullscreenGameThatSwitchesToWindowedIsRestyledCentredAndBackdropped()
     {
         StartController();
         var game = _desktop.OpenPopup(_desktop.StartProcess(Dota), Primary.Bounds);
@@ -213,7 +213,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void Quitting_puts_back_a_game_that_went_windowed_as_it_was_before_the_app_restyled_it()
+    public void QuittingPutsBackAGameThatWentWindowedAsItWasBeforeTheAppRestyledIt()
     {
         var controller = StartController();
         var game = _desktop.OpenPopup(_desktop.StartProcess(Dota), Primary.Bounds);
@@ -227,7 +227,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_game_that_goes_fullscreen_and_back_to_windowed_gets_its_backdrop_again_and_quitting_puts_back_its_first_frame()
+    public void AGameThatGoesFullscreenAndBackToWindowedGetsItsBackdropAgainAndQuittingPutsBackItsFirstFrame()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -246,7 +246,7 @@ public sealed class LiveChangeTests
     // --- Resolution changes ---
 
     [Fact]
-    public void A_restyled_game_that_changes_its_resolution_is_centred_again_with_its_backdrop_behind_it()
+    public void ARestyledGameThatChangesItsResolutionIsCentredAgainWithItsBackdropBehindIt()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -261,7 +261,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_game_that_puts_its_title_bar_back_on_a_resolution_change_is_stripped_again_at_its_new_size()
+    public void AGameThatPutsItsTitleBarBackOnAResolutionChangeIsStrippedAgainAtItsNewSize()
     {
         StartController();
         var game = OpenGame();
@@ -274,7 +274,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_game_on_the_second_monitor_that_changes_its_resolution_is_centred_again_there()
+    public void AGameOnTheSecondMonitorThatChangesItsResolutionIsCentredAgainThere()
     {
         StartController();
         var game = OpenGame(left: 2500);
@@ -287,7 +287,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_game_that_resizes_about_its_centre_is_left_where_it_is()
+    public void AGameThatResizesAboutItsCentreIsLeftWhereItIs()
     {
         StartController();
         var game = OpenGame();
@@ -300,7 +300,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_game_moved_to_the_centre_of_the_other_monitor_takes_its_backdrop_there()
+    public void AGameMovedToTheCentreOfTheOtherMonitorTakesItsBackdropThere()
     {
         StartController();
         var game = OpenGame();
@@ -316,7 +316,7 @@ public sealed class LiveChangeTests
     // --- A switch made while the window is hidden ---
 
     [Fact]
-    public void A_restyled_game_that_hides_its_window_to_go_fullscreen_is_released_when_it_shows_again()
+    public void ARestyledGameThatHidesItsWindowToGoFullscreenIsReleasedWhenItShowsAgain()
     {
         StartController();
         var game = OpenGame();
@@ -330,7 +330,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_fullscreen_game_that_hides_its_window_to_go_windowed_is_restyled_when_it_shows_again()
+    public void AFullscreenGameThatHidesItsWindowToGoWindowedIsRestyledWhenItShowsAgain()
     {
         StartController();
         var game = _desktop.OpenPopup(_desktop.StartProcess(Dota), Primary.Bounds);
@@ -346,7 +346,7 @@ public sealed class LiveChangeTests
     // --- Never fighting the game ---
 
     [Fact]
-    public void The_app_s_own_restyle_and_re_centring_set_off_no_further_change()
+    public void TheAppSOwnRestyleAndReCentringSetOffNoFurtherChange()
     {
         StartController();
         var game = OpenGame();
@@ -363,7 +363,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_game_that_answers_every_placement_by_resizing_again_wins_after_a_few_tries_and_is_followed_again_later()
+    public void AGameThatAnswersEveryPlacementByResizingAgainWinsAfterAFewTriesAndIsFollowedAgainLater()
     {
         StartController();
         var game = OpenGame();
@@ -382,7 +382,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_game_that_answers_every_placement_by_moving_to_the_other_monitor_wins_after_a_few_tries_and_its_backdrop_follows_it()
+    public void AGameThatAnswersEveryPlacementByMovingToTheOtherMonitorWinsAfterAFewTriesAndItsBackdropFollowsIt()
     {
         StartController();
         var game = OpenGame();
@@ -399,7 +399,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_game_that_wins_after_quick_resolution_changes_still_takes_its_backdrop_to_the_monitor_it_moves_to()
+    public void AGameThatWinsAfterQuickResolutionChangesStillTakesItsBackdropToTheMonitorItMovesTo()
     {
         StartController();
         var game = OpenGame();
@@ -419,7 +419,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_game_that_answers_every_change_by_switching_between_fullscreen_and_windowed_wins_after_a_few_tries()
+    public void AGameThatAnswersEveryChangeBySwitchingBetweenFullscreenAndWindowedWinsAfterAFewTries()
     {
         var controller = StartController();
         var game = OpenThickPopupGame();
@@ -437,7 +437,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void Resolution_changes_a_while_apart_are_each_followed()
+    public void ResolutionChangesAWhileApartAreEachFollowed()
     {
         StartController();
         var game = OpenGame();
@@ -455,7 +455,7 @@ public sealed class LiveChangeTests
     // --- A launcher, then the game window ---
 
     [Fact]
-    public void A_launcher_window_is_put_back_and_released_once_the_game_window_appears_which_alone_is_tracked_and_backdropped()
+    public void ALauncherWindowIsPutBackAndReleasedOnceTheGameWindowAppearsWhichAloneIsTrackedAndBackdropped()
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
@@ -480,7 +480,7 @@ public sealed class LiveChangeTests
     // --- The game's handle going to another window meanwhile ---
 
     [Fact]
-    public void A_game_replaced_while_it_is_stripped_again_leaves_the_newcomer_alone()
+    public void AGameReplacedWhileItIsStrippedAgainLeavesTheNewcomerAlone()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -494,7 +494,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_game_replaced_while_it_is_released_does_not_unmark_the_newcomer()
+    public void AGameReplacedWhileItIsReleasedDoesNotUnmarkTheNewcomer()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -508,7 +508,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_fullscreen_game_replaced_while_it_is_restyled_for_windowed_leaves_the_newcomer_alone()
+    public void AFullscreenGameReplacedWhileItIsRestyledForWindowedLeavesTheNewcomerAlone()
     {
         var controller = StartController();
         var game = _desktop.OpenPopup(_desktop.StartProcess(Dota), Primary.Bounds);
@@ -523,7 +523,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void A_game_replaced_while_its_own_style_is_put_back_leaves_the_newcomer_alone()
+    public void AGameReplacedWhileItsOwnStyleIsPutBackLeavesTheNewcomerAlone()
     {
         var controller = StartController();
         var game = OpenThickPopupGame();
@@ -554,7 +554,7 @@ public sealed class LiveChangeTests
 }
 
 /// <summary>A clock the test moves by hand.</summary>
-public sealed class ManualTime : TimeProvider
+internal sealed class ManualTime : TimeProvider
 {
     private DateTimeOffset _now = new(2026, 11, 16, 12, 0, 0, TimeSpan.Zero);
 

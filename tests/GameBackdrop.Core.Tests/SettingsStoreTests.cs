@@ -14,7 +14,7 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void A_missing_file_starts_with_an_empty_game_list()
+    public void AMissingFileStartsWithAnEmptyGameList()
     {
         var result = new SettingsStore(FilePath).Load();
 
@@ -23,7 +23,7 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void Saved_games_load_back_the_same()
+    public void SavedGamesLoadBackTheSame()
     {
         var store = new SettingsStore(FilePath);
         var settings = new AppSettings();
@@ -51,7 +51,7 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void A_hand_written_file_with_only_exe_paths_gets_the_defaults()
+    public void AHandWrittenFileWithOnlyExePathsGetsTheDefaults()
     {
         Directory.CreateDirectory(_folder);
         File.WriteAllText(FilePath, """{ "games": [ { "exePath": "C:\\Games\\a.exe" } ] }""");
@@ -65,7 +65,7 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void Unknown_fields_are_kept_through_a_save()
+    public void UnknownFieldsAreKeptThroughASave()
     {
         Directory.CreateDirectory(_folder);
         File.WriteAllText(FilePath, """
@@ -87,7 +87,7 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void The_hotkey_is_read_from_the_file_and_kept_through_a_save()
+    public void TheHotkeyIsReadFromTheFileAndKeptThroughASave()
     {
         Directory.CreateDirectory(_folder);
         File.WriteAllText(FilePath, """{ "hotkey": "Ctrl+Shift+F9", "games": [] }""");
@@ -101,7 +101,7 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void A_file_without_a_hotkey_names_none()
+    public void AFileWithoutAHotkeyNamesNone()
     {
         Directory.CreateDirectory(_folder);
         File.WriteAllText(FilePath, """{ "games": [] }""");
@@ -118,7 +118,7 @@ public sealed class SettingsStoreTests : IDisposable
     [InlineData("""{ "games": [null] }""")]
     [InlineData("""{ "games": [{ "exePath": null }] }""")]
     [InlineData("""{ "games": [{ "displayName": "No path" }] }""")]
-    public void A_corrupt_file_starts_empty_and_is_left_alone_until_the_next_save(string content)
+    public void ACorruptFileStartsEmptyAndIsLeftAloneUntilTheNextSave(string content)
     {
         Directory.CreateDirectory(_folder);
         File.WriteAllText(FilePath, content);
@@ -136,7 +136,7 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void Saving_creates_the_folder_and_leaves_no_temp_file_behind()
+    public void SavingCreatesTheFolderAndLeavesNoTempFileBehind()
     {
         new SettingsStore(FilePath).Save(new AppSettings());
 

@@ -41,7 +41,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void Switching_off_a_backdropped_game_puts_it_back_and_removes_its_backdrop()
+    public void SwitchingOffABackdroppedGamePutsItBackAndRemovesItsBackdrop()
     {
         StartController(Entry(Dota, "Dota 2"));
         var game = OpenDota();
@@ -54,7 +54,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void Removing_a_backdropped_game_puts_it_back_and_removes_its_backdrop()
+    public void RemovingABackdroppedGamePutsItBackAndRemovesItsBackdrop()
     {
         StartController(Entry(Dota, "Dota 2"), Entry(Novel, "Novel"));
         var game = OpenDota();
@@ -66,7 +66,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void Keep_mouse_inside_switched_off_frees_the_mouse_at_once_and_switched_on_keeps_it_inside_again()
+    public void KeepMouseInsideSwitchedOffFreesTheMouseAtOnceAndSwitchedOnKeepsItInsideAgain()
     {
         StartController(Entry(Dota, "Dota 2"));
         var game = OpenDota();
@@ -81,7 +81,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void Switching_off_a_game_in_front_frees_the_mouse()
+    public void SwitchingOffAGameInFrontFreesTheMouse()
     {
         StartController(Entry(Dota, "Dota 2"));
         OpenDota();
@@ -92,7 +92,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void Switching_off_one_game_leaves_another_game_s_backdrop_alone()
+    public void SwitchingOffOneGameLeavesAnotherGameSBackdropAlone()
     {
         StartController(Entry(Dota, "Dota 2"), Entry(Novel, "Novel"));
         var dota = OpenDota();
@@ -107,7 +107,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void A_switched_off_game_shown_again_is_left_alone()
+    public void ASwitchedOffGameShownAgainIsLeftAlone()
     {
         StartController(Entry(Dota, "Dota 2"));
         var game = OpenDota();
@@ -123,7 +123,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void A_game_switched_back_on_while_it_runs_gets_its_backdrop_without_a_restart()
+    public void AGameSwitchedBackOnWhileItRunsGetsItsBackdropWithoutARestart()
     {
         StartController(Entry(Dota, "Dota 2"));
         var game = OpenDota();
@@ -153,7 +153,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void A_game_added_while_running_gets_its_main_window_chosen_as_at_start()
+    public void AGameAddedWhileRunningGetsItsMainWindowChosenAsAtStart()
     {
         StartController();
         var (splash, main) = OpenDotaWithSplash();
@@ -164,7 +164,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void A_game_switched_back_on_gets_its_main_window_chosen_as_at_start()
+    public void AGameSwitchedBackOnGetsItsMainWindowChosenAsAtStart()
     {
         StartController(Entry(Dota, "Dota 2", enabled: false));
         var (splash, main) = OpenDotaWithSplash();
@@ -175,7 +175,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void A_game_kept_on_through_a_change_keeps_its_window_over_another_it_has_open()
+    public void AGameKeptOnThroughAChangeKeepsItsWindowOverAnotherItHasOpen()
     {
         StartController(Entry(Dota, "Dota 2"));
         var game = OpenDota();
@@ -191,7 +191,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void A_running_game_added_to_the_list_gets_its_backdrop_at_once()
+    public void ARunningGameAddedToTheListGetsItsBackdropAtOnce()
     {
         StartController();
         var game = OpenDota();
@@ -204,7 +204,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void A_list_change_that_keeps_a_game_on_leaves_its_backdrop_as_it_is_and_takes_its_new_name()
+    public void AListChangeThatKeepsAGameOnLeavesItsBackdropAsItIsAndTakesItsNewName()
     {
         StartController(Entry(Dota, "dota2"));
         var game = OpenDota();
@@ -220,7 +220,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void A_switched_off_game_that_cannot_be_put_back_yet_is_put_back_on_quit()
+    public void ASwitchedOffGameThatCannotBePutBackYetIsPutBackOnQuit()
     {
         StartController(Entry(Dota, "Dota 2"));
         var game = OpenDota();
@@ -235,7 +235,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void A_switched_off_game_that_could_not_be_put_back_is_retried_when_it_is_switched_on_again()
+    public void ASwitchedOffGameThatCouldNotBePutBackIsRetriedWhenItIsSwitchedOnAgain()
     {
         StartController(Entry(Dota, "Dota 2"));
         var game = OpenDota();
@@ -253,7 +253,7 @@ public sealed class ListChangeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void A_game_that_cannot_be_put_back_on_two_list_changes_still_gets_its_original_frame_on_quit(bool removed)
+    public void AGameThatCannotBePutBackOnTwoListChangesStillGetsItsOriginalFrameOnQuit(bool removed)
     {
         StartController(Entry(Dota, "Dota 2"), Entry(Novel, "Novel"));
         var game = OpenDota();
@@ -270,7 +270,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void A_replaced_splash_that_cannot_be_put_back_on_a_list_change_either_still_gets_its_original_frame_on_quit()
+    public void AReplacedSplashThatCannotBePutBackOnAListChangeEitherStillGetsItsOriginalFrameOnQuit()
     {
         StartController(Entry(Novel, "Novel"));
         var process = _desktop.StartProcess(Novel);
@@ -289,7 +289,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void Switching_off_a_fullscreen_game_changes_nothing_on_it()
+    public void SwitchingOffAFullscreenGameChangesNothingOnIt()
     {
         StartController(Entry(Dota, "Dota 2"));
         var game = _desktop.OpenPopup(_desktop.StartProcess(Dota), Primary.Bounds);
@@ -301,7 +301,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void Switching_off_a_game_whose_window_has_closed_leaves_alone_the_window_that_now_has_its_handle()
+    public void SwitchingOffAGameWhoseWindowHasClosedLeavesAloneTheWindowThatNowHasItsHandle()
     {
         StartController(Entry(Dota, "Dota 2"));
         var game = OpenDota();
@@ -315,7 +315,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void A_list_change_after_quitting_backdrops_nothing()
+    public void AListChangeAfterQuittingBackdropsNothing()
     {
         StartController();
         var game = OpenDota();

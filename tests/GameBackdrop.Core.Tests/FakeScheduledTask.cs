@@ -3,7 +3,7 @@ using GameBackdrop.Core.Startup;
 namespace GameBackdrop.Core.Tests;
 
 /// <summary>Task Scheduler with room for one task: the app's.</summary>
-public sealed class FakeScheduledTask(string exePath) : IScheduledTask
+internal sealed class FakeScheduledTask(string exePath) : IScheduledTask
 {
     public ScheduledTaskInfo? Task { get; set; }
     public int Registers { get; private set; }

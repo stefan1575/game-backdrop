@@ -48,7 +48,11 @@ public enum TrackedState
 /// </summary>
 public readonly record struct GameRun(int ProcessId, long Started)
 {
-    public static GameRun Of(WindowInfo info) => new(info.ProcessId, info.ProcessStarted);
+    public static GameRun Of(WindowInfo info)
+    {
+        ArgumentNullException.ThrowIfNull(info);
+        return new(info.ProcessId, info.ProcessStarted);
+    }
 }
 
 /// <summary>A game window the controller is tracking: one per game process.</summary>
@@ -239,6 +243,7 @@ public sealed class BackdropController(IWindowSystem windows, GameList games, Ti
     /// </summary>
     public HandOverResult HandOver(Func<bool> startReplacement, int retries = 0, Action? beforeRetry = null)
     {
+        ArgumentNullException.ThrowIfNull(startReplacement);
         var notRestored = Stop();
         for (var attempt = 0; attempt < retries && notRestored.Count > 0; attempt++)
         {
@@ -283,6 +288,7 @@ public sealed class BackdropController(IWindowSystem windows, GameList games, Ti
     /// </summary>
     public void UpdateGames(GameList games)
     {
+        ArgumentNullException.ThrowIfNull(games);
         _games = games;
         foreach (var tracked in _tracked.Values.ToList())
         {
