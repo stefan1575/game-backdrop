@@ -1,5 +1,9 @@
 using System.Runtime.InteropServices;
 
+// Every DLL this assembly imports is a Windows system DLL, so load them only from System32,
+// never from the app's folder or the current directory.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace TestWindow;
 
 internal static class Native
