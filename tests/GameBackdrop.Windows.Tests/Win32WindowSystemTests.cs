@@ -143,6 +143,8 @@ public sealed class Win32WindowSystemTests : IDisposable
     [InlineData("   ")]
     public void AnOpenWindowWithNoTitleIsNotListed(string title)
     {
+        Assert.Contains(OpenWindows.List(), w => w.Handle == new WindowHandle(_hwnd));
+
         SetTitle(_hwnd, title);
 
         Assert.DoesNotContain(OpenWindows.List(), w => w.Handle == new WindowHandle(_hwnd));
@@ -553,16 +555,17 @@ public sealed class Win32WindowSystemTests : IDisposable
     public void ClippingKeepsTheCursorInsideTheGamesClientAreaAndReleasingFreesIt()
     {
         var area = _windows.Describe(new WindowHandle(_hwnd))!.Client;
-        if (!CursorCanBeClipped(out var free)) return;
+        if (!HoldTheFront() || !CursorCanBeClipped(out var free)) return;
         try
         {
             _windows.ClipCursor(area);
-
-            Assert.Equal(area, CurrentClip());
-
+            var clipped = CurrentClip();
             _windows.ReleaseCursor();
+            var released = CurrentClip();
+            if (LostTheFront()) return;
 
-            Assert.Equal(free, CurrentClip());
+            Assert.Equal(area, clipped);
+            Assert.Equal(free, released);
         }
         finally
         {
@@ -570,11 +573,38 @@ public sealed class Win32WindowSystemTests : IDisposable
         }
     }
 
+    // Windows' own behaviour, not the port's. It is why the clip tests hold the front, and why the
+    // app clips again each time its game comes back to the front.
+    [Fact]
+    public void AnotherWindowComingToTheFrontFreesTheClip()
+    {
+        var described = _windows.Describe(new WindowHandle(_hwnd));
+        Assert.NotNull(described);
+        if (!HoldTheFront() || !CursorCanBeClipped(out var free)) return;
+        using var other = StartTestWindow("--size 400x300");
+        var otherHwnd = WaitFor(() => TestWindowOf(other.Id), "the other window to open");
+        try
+        {
+            Assert.True(TryMakeForeground(_hwnd), "the test window takes the front back");
+            _windows.ClipCursor(described.Client);
+            Assert.Equal(described.Client, CurrentClip());
+
+            Assert.True(TryMakeForeground(otherHwnd), "the other window comes to the front");
+
+            Assert.Equal(free, CurrentClip());
+        }
+        finally
+        {
+            _windows.ReleaseCursor();
+            other.Kill();
+        }
+    }
+
     [Fact]
     public void ReleasingLeavesAClipAnotherProgramSetSinceAlone()
     {
         var area = _windows.Describe(new WindowHandle(_hwnd))!.Client;
-        if (!CursorCanBeClipped(out _)) return;
+        if (!HoldTheFront() || !CursorCanBeClipped(out _)) return;
         var theirs = new RECT { Left = area.Left + 10, Top = area.Top + 10, Right = area.Right - 10, Bottom = area.Bottom - 10 };
         try
         {
@@ -582,8 +612,10 @@ public sealed class Win32WindowSystemTests : IDisposable
             ClipCursor(ref theirs);
 
             _windows.ReleaseCursor();
+            var left = CurrentClip();
+            if (LostTheFront()) return;
 
-            Assert.Equal(new Rect(theirs.Left, theirs.Top, theirs.Right, theirs.Bottom), CurrentClip());
+            Assert.Equal(new Rect(theirs.Left, theirs.Top, theirs.Right, theirs.Bottom), left);
         }
         finally
         {
@@ -603,6 +635,26 @@ public sealed class Win32WindowSystemTests : IDisposable
         ClipCursor(0);
         if (!clipped) NotChecked("this desktop doesn't let the cursor be clipped");
         return clipped;
+    }
+
+    /// <summary>
+    /// Windows frees a clip whenever another window comes to the front, and a window that has
+    /// just opened takes the front a moment after it shows. So a clip test brings the test window
+    /// to the front first, and checks nothing if it can't.
+    /// </summary>
+    private bool HoldTheFront()
+    {
+        if (TryMakeForeground(_hwnd)) return true;
+        NotChecked("Windows wouldn't give the test window the foreground");
+        return false;
+    }
+
+    /// <summary>Whether another window came to the front during the test, freeing its clip; if so it checks nothing.</summary>
+    private bool LostTheFront()
+    {
+        if (GetForegroundWindow() == _hwnd) return false;
+        NotChecked("another window came to the front, which frees the clip");
+        return true;
     }
 
     private static Rect CurrentClip()
