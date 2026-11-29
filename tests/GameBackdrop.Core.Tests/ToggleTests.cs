@@ -284,7 +284,7 @@ public sealed class ToggleTests
     }
 
     [Fact]
-    public void AMainWindowThatReplacedTheSplashInFrontKeepsItsPlaceInTheToggleSHistory()
+    public void AMainWindowThatReplacedTheSplashInFrontKeepsItsPlaceInTheTogglesHistory()
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);

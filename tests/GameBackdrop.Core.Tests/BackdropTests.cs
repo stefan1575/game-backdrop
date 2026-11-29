@@ -324,7 +324,7 @@ public sealed class BackdropTests
     }
 
     [Fact]
-    public void TheTaskbarOnTheGameSMonitorIsCoveredOnlyWhileTheGameIsInFrontAndNotAfterQuitting()
+    public void TheTaskbarOnTheGamesMonitorIsCoveredOnlyWhileTheGameIsInFrontAndNotAfterQuitting()
     {
         var controller = StartController();
         var game = OpenGame();
@@ -479,7 +479,7 @@ public sealed class BackdropTests
 
     [Theory]
     [MemberData(nameof(StaleEvents))]
-    public void AnEventForADestroyedGameSHandleDoesNotTouchTheNewWindowThatHasIt(WindowEventKind kind, bool stale, bool sameGame)
+    public void AnEventForADestroyedGamesHandleDoesNotTouchTheNewWindowThatHasIt(WindowEventKind kind, bool stale, bool sameGame)
     {
         var (controller, oldBackdrop, other, newcomer, rect) = GameReplacedUnderItsHandle(sameGame);
         var style = newcomer.Style;
@@ -493,7 +493,7 @@ public sealed class BackdropTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void AClickOnADestroyedGameSBackdropDoesNotActivateTheNewWindowThatHasItsHandle(bool sameGame)
+    public void AClickOnADestroyedGamesBackdropDoesNotActivateTheNewWindowThatHasItsHandle(bool sameGame)
     {
         var (controller, oldBackdrop, other, newcomer, rect) = GameReplacedUnderItsHandle(sameGame);
         var style = newcomer.Style;
@@ -563,7 +563,7 @@ public sealed class BackdropTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void AGameReplacedWhileQuittingPutsItBackLeavesTheNewcomerSOwnFullscreenMark(bool callSaysGone)
+    public void AGameReplacedWhileQuittingPutsItBackLeavesTheNewcomersOwnFullscreenMark(bool callSaysGone)
     {
         var controller = StartController();
         var game = OpenGame();

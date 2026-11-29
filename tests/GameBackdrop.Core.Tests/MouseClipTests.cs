@@ -153,7 +153,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void ASplashWindowReplacedByTheGameSMainWindowHandsTheMouseToTheMainWindow()
+    public void ASplashWindowReplacedByTheGamesMainWindowHandsTheMouseToTheMainWindow()
     {
         StartController();
         var process = _desktop.StartProcess(Dota);
@@ -167,7 +167,7 @@ public sealed class MouseClipTests
     }
 
     [Fact]
-    public void TheMouseFollowsTheGameSClientAreaWhenTheGameMovesOrResizesItself()
+    public void TheMouseFollowsTheGamesClientAreaWhenTheGameMovesOrResizesItself()
     {
         StartController();
         var game = OpenGame();

@@ -136,7 +136,7 @@ public sealed class BackdropControllerTests
     }
 
     [Fact]
-    public void ACaptionedGameWhoseClientAreaIsTheMonitorSSizeIsStrippedAndCentred()
+    public void ACaptionedGameWhoseClientAreaIsTheMonitorsSizeIsStrippedAndCentred()
     {
         StartController();
 
@@ -242,7 +242,7 @@ public sealed class BackdropControllerTests
     }
 
     [Fact]
-    public void AGameSDialogsAndToolWindowsAreNotTouched()
+    public void AGamesDialogsAndToolWindowsAreNotTouched()
     {
         StartController();
         var process = _desktop.StartProcess(Dota);
@@ -405,7 +405,7 @@ public sealed class BackdropControllerTests
     }
 
     [Fact]
-    public void QuittingLeavesAloneAnotherProgramThatGotAnExitedGameSWindowHandle()
+    public void QuittingLeavesAloneAnotherProgramThatGotAnExitedGamesWindowHandle()
     {
         var controller = StartController();
         var game = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600));
@@ -420,7 +420,7 @@ public sealed class BackdropControllerTests
     }
 
     [Fact]
-    public void ReplacingASplashLeavesAloneAnotherProgramThatGotTheSplashSHandle()
+    public void ReplacingASplashLeavesAloneAnotherProgramThatGotTheSplashHandle()
     {
         StartController();
         var process = _desktop.StartProcess(Novel);
@@ -454,7 +454,7 @@ public sealed class BackdropControllerTests
     }
 
     [Fact]
-    public void AGameWindowThatGetsATrackedWindowSOldHandleIsHandledAsNew()
+    public void AGameWindowThatGetsATrackedWindowsOldHandleIsHandledAsNew()
     {
         var controller = StartController();
         var old = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600));
@@ -470,7 +470,7 @@ public sealed class BackdropControllerTests
     }
 
     [Fact]
-    public void AGameSNewWindowThatGetsItsOldWindowSHandleIsHandledAsNewAndPutBackAsItself()
+    public void AGamesNewWindowThatGetsItsOldWindowsHandleIsHandledAsNewAndPutBackAsItself()
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
@@ -503,7 +503,7 @@ public sealed class BackdropControllerTests
     }
 
     [Fact]
-    public void QuittingLeavesAloneAGameSNewWindowWithItsOldWindowSHandleNotYetSeen()
+    public void QuittingLeavesAloneAGamesNewWindowWithItsOldWindowsHandleNotYetSeen()
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
@@ -519,7 +519,7 @@ public sealed class BackdropControllerTests
     }
 
     [Fact]
-    public void ALateDestroyEventForAGameSOldWindowForgetsItWhenItsNewWindowHasTheHandle()
+    public void ALateDestroyEventForAGamesOldWindowForgetsItWhenItsNewWindowHasTheHandle()
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
@@ -537,7 +537,7 @@ public sealed class BackdropControllerTests
     }
 
     [Fact]
-    public void AWindowedGameWindowThatGetsAFullscreenWindowSOldHandleInTheSameGameIsRestyled()
+    public void AWindowedGameWindowThatGetsAFullscreenWindowsOldHandleInTheSameGameIsRestyled()
     {
         StartController();
         var process = _desktop.StartProcess(Dota);
@@ -592,7 +592,7 @@ public sealed class BackdropControllerTests
     }
 
     [Fact]
-    public void AGameSNewPopupWithItsOldPopupSHandleAndTheSameFrameStylesIsHandledAsNew()
+    public void AGamesNewPopupWithItsOldPopupsHandleAndTheSameFrameStylesIsHandledAsNew()
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
