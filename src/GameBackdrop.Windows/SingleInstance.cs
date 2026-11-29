@@ -56,32 +56,46 @@ public sealed class SingleInstance : IDisposable
         // second launch's or an uninstall's signal always has somewhere to go. A copy running as
         // administrator makes them with an administrators-only DACL, which a normal copy can't
         // open: that copy runs, and this one can't reach it, so it just exits.
-        if (TryOpen(() => new EventWaitHandle(false, EventResetMode.AutoReset, openListEventName)) is not { } openList)
-            return null;
-        if (TryOpen(() => new EventWaitHandle(false, EventResetMode.AutoReset, quitEventName)) is not { } quit)
+        // Each handle is closed in the finally unless the claimed copy took it (set to null).
+        EventWaitHandle? openList = null;
+        EventWaitHandle? quit = null;
+        Mutex? mutex = null;
+        try
         {
-            openList.Dispose();
-            return null;
-        }
-        if (TryOpen(() => new Mutex(initiallyOwned: false, mutexName)) is not { } mutex)
-        {
-            openList.Dispose();
-            quit.Dispose();
-            return null;
-        }
-        if (Acquire(mutex, waitForRunningCopy)) return new SingleInstance(openList, quit, mutex);
+            openList = TryOpen(() => new EventWaitHandle(false, EventResetMode.AutoReset, openListEventName));
+            if (openList is null) return null;
+            quit = TryOpen(() => new EventWaitHandle(false, EventResetMode.AutoReset, quitEventName));
+            if (quit is null) return null;
+            mutex = TryOpen(() => new Mutex(initiallyOwned: false, mutexName));
+            if (mutex is null) return null;
+            if (Acquire(mutex, waitForRunningCopy))
+            {
+                var claimed = new SingleInstance(openList, quit, mutex);
+                openList = null;
+                quit = null;
+                mutex = null;
+                return claimed;
+            }
 
-        mutex.Dispose();
-        quit.Dispose();
-        if (waitForRunningCopy == TimeSpan.Zero)
-        {
-            // This launch was the user's last input, so it may hand the foreground on: the running
-            // copy's list window can then come to the front instead of flashing in the taskbar.
-            AllowSetForegroundWindow(ASFW_ANY);
-            openList.Set();
+            mutex.Dispose();
+            mutex = null;
+            quit.Dispose();
+            quit = null;
+            if (waitForRunningCopy == TimeSpan.Zero)
+            {
+                // This launch was the user's last input, so it may hand the foreground on: the running
+                // copy's list window can then come to the front instead of flashing in the taskbar.
+                AllowSetForegroundWindow(ASFW_ANY);
+                openList.Set();
+            }
+            return null;
         }
-        openList.Dispose();
-        return null;
+        finally
+        {
+            mutex?.Dispose();
+            quit?.Dispose();
+            openList?.Dispose();
+        }
     }
 
     /// <summary>The mutex of a settings scope: <see cref="MutexName"/> for the real app (<paramref name="customSettings"/> null).</summary>
@@ -111,18 +125,21 @@ public sealed class SingleInstance : IDisposable
     /// </summary>
     public static QuitRequest AskToQuit(string quitEventName)
     {
-        EventWaitHandle quit;
+        EventWaitHandle? quit = null;
         try
         {
-            if (!EventWaitHandle.TryOpenExisting(quitEventName, out var opened)) return QuitRequest.NoneRunning;
-            quit = opened;
+            if (!EventWaitHandle.TryOpenExisting(quitEventName, out quit)) return QuitRequest.NoneRunning;
+            quit.Set();
+            return QuitRequest.Asked;
         }
         catch (UnauthorizedAccessException)
         {
             return QuitRequest.NeedsAdministrator;
         }
-        using (quit) quit.Set();
-        return QuitRequest.Asked;
+        finally
+        {
+            quit?.Dispose();
+        }
     }
 
     private static T? TryOpen<T>(Func<T> open) where T : class
