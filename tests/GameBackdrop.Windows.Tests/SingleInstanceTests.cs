@@ -382,6 +382,8 @@ public sealed class SingleInstanceTests
         {
             _release.Set();
             _thread.Join();
+            _acquired.Dispose();
+            _release.Dispose();
         }
     }
 

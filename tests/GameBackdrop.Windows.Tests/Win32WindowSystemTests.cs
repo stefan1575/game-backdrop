@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -670,13 +671,21 @@ public sealed class Win32WindowSystemTests : IDisposable
         nint found = 0;
         EnumWindows((hwnd, _) =>
         {
-            GetWindowThreadProcessId(hwnd, out var pid);
+            if (GetWindowThreadProcessId(hwnd, out var pid) == 0) return SkipIfGone();
             var name = new StringBuilder(64);
-            GetClassName(hwnd, name, name.Capacity);
+            if (GetClassName(hwnd, name, name.Capacity) == 0) return SkipIfGone();
             if (pid == processId && name.ToString() == "GameBackdropTestWindow" && IsWindowVisible(hwnd)) found = hwnd;
             return found == 0;
         }, 0);
         return found;
+    }
+
+    /// <summary>A window closed during the enumeration can't be the one sought; any other failure fails the test.</summary>
+    private static bool SkipIfGone()
+    {
+        var error = Marshal.GetLastPInvokeError();
+        if (error != ERROR_INVALID_WINDOW_HANDLE) throw new Win32Exception(error);
+        return true;
     }
 
     private sealed class RunAtOnce : SynchronizationContext
@@ -691,6 +700,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     private const uint WM_KEYDOWN = 0x0100, WM_SETTEXT = 0x000C;
     private const uint WM_MOUSEACTIVATE = 0x0021, WM_LBUTTONDOWN = 0x0201, WM_RBUTTONDOWN = 0x0204, WM_MBUTTONDOWN = 0x0207;
     private const uint HTCLIENT = 1;
+    private const int ERROR_INVALID_WINDOW_HANDLE = 1400;
     private const nint MA_NOACTIVATE = 3;
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT { public int Left, Top, Right, Bottom; }
@@ -726,8 +736,8 @@ public sealed class Win32WindowSystemTests : IDisposable
     [DllImport("user32.dll")] private static extern nint GetDesktopWindow();
     private delegate bool EnumWindowsProc(nint hwnd, nint lParam);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc proc, nint lParam);
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(nint hwnd, StringBuilder name, int max);
+    [DllImport("user32.dll", SetLastError = true)] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)] private static extern int GetClassName(nint hwnd, StringBuilder name, int max);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint hwnd);
     [DllImport("user32.dll")] private static extern bool IsWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern bool IsIconic(nint hwnd);
