@@ -53,7 +53,11 @@ public sealed class GameListModel
     /// <paramref name="scope"/> is the programs it may add and the controller may act on
     /// (<see cref="ProgramScope.Any"/> if null: the real copy).
     /// </summary>
-    public static GameListModel Load(SettingsStore store, ProgramScope? scope = null) => new(store, store.Load(), scope ?? ProgramScope.Any);
+    public static GameListModel Load(SettingsStore store, ProgramScope? scope = null)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        return new(store, store.Load(), scope ?? ProgramScope.Any);
+    }
 
     /// <summary>The programs this copy may add, show and act on.</summary>
     public ProgramScope Scope { get; }
@@ -114,6 +118,7 @@ public sealed class GameListModel
     /// <summary>Add a game, switched on and keeping the mouse inside. A program outside <see cref="Scope"/> isn't added.</summary>
     public AddResult Add(string exePath, string? displayName)
     {
+        ArgumentNullException.ThrowIfNull(exePath);
         exePath = exePath.Trim();
         if (!Path.IsPathFullyQualified(exePath)) return AddResult.NotAFullPath;
         if (!Scope.Allows(exePath)) return AddResult.OutsideScope;
