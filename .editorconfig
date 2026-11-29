@@ -1,6 +1,7 @@
 # Style preferences for this repo: they describe the style the code already has, so the IDE
 # rules (all on, see Directory.Build.props) hold the code to its own style. Preferences only:
-# no rule's severity is set here, since lowering one would be a suppression (strict/README.md).
+# no rule's severity is lowered here, since that would be a suppression (strict/README.md),
+# apart from IDE0058 at the end, which Stefan turned off.
 root = true
 
 [*]
@@ -52,3 +53,9 @@ csharp_indent_case_contents_when_block = false
 
 # Import boundary: a banned API (src/GameBackdrop.Core/BannedSymbols.txt) fails the build.
 dotnet_diagnostic.RS0030.severity = error
+
+# IDE0058 (a returned value left unused) is off, by Stefan's call (2026-11-30). Most methods here
+# act and also return a value (List.Remove's bool, a builder for chaining), so it flagged 368
+# harmless lines whose only fix is a `_ =` on each. The results that matter, a Win32 call's
+# success, are CA1806's, which stays on.
+dotnet_diagnostic.IDE0058.severity = none
