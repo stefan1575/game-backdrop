@@ -27,12 +27,8 @@
     "suppression:null-forgiving !": 5
   },
   "GameBackdrop.Core.Tests": {
-    "CA1002": 3,
-    "CA1030": 2,
-    "CA1062": 18,
     "CA1307": 1,
-    "CA1515": 8,
-    "CA1725": 3,
+    "CA1515": 1,
     "CA1822": 3,
     "IDE0010": 1,
     "IDE0011": 3,

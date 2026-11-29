@@ -17,7 +17,7 @@ public enum PortCall { SetFrame, CreateBackdrop, ShowBackdrop, MarkFullscreen, T
 /// raise an event from inside the call: the events they cause are queued and delivered after the
 /// event or click being handled returns.
 /// </summary>
-public sealed class FakeWindowSystem : IWindowSystem
+internal sealed class FakeWindowSystem : IWindowSystem
 {
     public static readonly MonitorInfo Primary =
         new(new MonitorHandle(1), new Rect(0, 0, 1920, 1080), new Rect(0, 0, 1920, 1032));
@@ -643,7 +643,7 @@ public sealed class FakeWindowSystem : IWindowSystem
 }
 
 /// <summary>A backdrop as the fake port last left it.</summary>
-public sealed class FakeBackdrop(BackdropHandle handle)
+internal sealed class FakeBackdrop(BackdropHandle handle)
 {
     public BackdropHandle Handle { get; } = handle;
     public Rect Bounds { get; set; }
@@ -651,9 +651,9 @@ public sealed class FakeBackdrop(BackdropHandle handle)
     public bool IsDestroyed { get; set; }
 }
 
-public sealed record FakeProcess(FakeWindowSystem System, int Id, string ExePath, bool Elevated, long Started);
+internal sealed record FakeProcess(FakeWindowSystem System, int Id, string ExePath, bool Elevated, long Started);
 
-public sealed class FakeWindow(WindowHandle handle, FakeProcess process, WindowStyle style, Rect outer, long lifetime)
+internal sealed class FakeWindow(WindowHandle handle, FakeProcess process, WindowStyle style, Rect outer, long lifetime)
 {
     // The non-client frame a captioned window has: invisible resize borders plus the title bar.
     public const int FrameLeft = 8, FrameTop = 31, FrameRight = 8, FrameBottom = 8;

@@ -554,7 +554,7 @@ public sealed class LiveChangeTests
 }
 
 /// <summary>A clock the test moves by hand.</summary>
-public sealed class ManualTime : TimeProvider
+internal sealed class ManualTime : TimeProvider
 {
     private DateTimeOffset _now = new(2026, 11, 16, 12, 0, 0, TimeSpan.Zero);
 
