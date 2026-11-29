@@ -121,9 +121,8 @@ internal static class Program
 
     private static void ToggleCloak(nint hwnd)
     {
-        _cloaked = !_cloaked;
-        var cloak = _cloaked ? 1 : 0;
-        DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, ref cloak, sizeof(int));
+        var cloak = _cloaked ? 0 : 1;
+        if (DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, ref cloak, sizeof(int)) >= 0) _cloaked = !_cloaked;
     }
 
     /// <summary>Change the client size and keep the current frame, the way a game's resolution change would.</summary>
@@ -143,6 +142,10 @@ internal static class Program
         return (rect.Right - rect.Left, rect.Bottom - rect.Top);
     }
 
+    /// <summary>
+    /// Draws the frame and the text. A failed GDI call here leaves nothing to undo and nothing better
+    /// to draw, and the next WM_PAINT draws it all again, so its result is discarded.
+    /// </summary>
     private static void Paint(nint hwnd)
     {
         var dc = BeginPaint(hwnd, out var paint);
@@ -156,13 +159,13 @@ internal static class Program
         for (var i = 0; i < 4; i++)
         {
             var edge = new RECT { Left = i, Top = i, Right = _rendered.Right - i, Bottom = _rendered.Bottom - i };
-            FrameRect(dc, ref edge, border);
+            _ = FrameRect(dc, ref edge, border);
         }
         DeleteObject(border);
-        SetTextColor(dc, 0x00FFFFFF);
-        SetBkMode(dc, TRANSPARENT);
+        _ = SetTextColor(dc, 0x00FFFFFF);
+        _ = SetBkMode(dc, TRANSPARENT);
         var area = new RECT { Left = 16, Top = 16, Right = client.Right - 16, Bottom = client.Bottom - 16 };
-        DrawText(dc, text, -1, ref area, 0);
+        _ = DrawText(dc, text, -1, ref area, 0);
         EndPaint(hwnd, ref paint);
     }
 
