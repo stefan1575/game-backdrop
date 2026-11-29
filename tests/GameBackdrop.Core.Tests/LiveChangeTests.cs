@@ -82,7 +82,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void ACaptionedGameThatResizesToItsMonitorSSizeWhileStrippedKeepsItsBackdropAndQuittingPutsItsTitleBarBack()
+    public void ACaptionedGameThatResizesToItsMonitorsSizeWhileStrippedKeepsItsBackdropAndQuittingPutsItsTitleBarBack()
     {
         // The game still has its title bar as far as it knows: a client area of the monitor's
         // size is a resolution change, as it is for a captioned game the app first sees that way.
@@ -134,7 +134,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void PuttingAReleasedGameSOwnStyleBackIsRetriedOnQuitWhenItFails()
+    public void PuttingAReleasedGamesOwnStyleBackIsRetriedOnQuitWhenItFails()
     {
         var controller = StartController();
         var game = OpenThickPopupGame();
@@ -184,7 +184,7 @@ public sealed class LiveChangeTests
     }
 
     [Fact]
-    public void ACaptionedGameWhoseClientAreaIsItsMonitorSSizeKeepsItsBackdropOnceStripped()
+    public void ACaptionedGameWhoseClientAreaIsItsMonitorsSizeKeepsItsBackdropOnceStripped()
     {
         var controller = StartController();
         var game = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(1920, 1080), left: 0, top: 0);
@@ -346,7 +346,7 @@ public sealed class LiveChangeTests
     // --- Never fighting the game ---
 
     [Fact]
-    public void TheAppSOwnRestyleAndReCentringSetOffNoFurtherChange()
+    public void TheAppsOwnRestyleAndReCentringSetOffNoFurtherChange()
     {
         StartController();
         var game = OpenGame();

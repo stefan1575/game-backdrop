@@ -92,7 +92,7 @@ public sealed class ListChangeTests
     }
 
     [Fact]
-    public void SwitchingOffOneGameLeavesAnotherGameSBackdropAlone()
+    public void SwitchingOffOneGameLeavesAnotherGamesBackdropAlone()
     {
         StartController(Entry(Dota, "Dota 2"), Entry(Novel, "Novel"));
         var dota = OpenDota();

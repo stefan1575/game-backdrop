@@ -142,7 +142,7 @@ public sealed class HandleReuseTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(Scenarios))]
-    public void AWindowThatTakesAGameSHandleAtAnyPointIsNeverChanged(string scenario)
+    public void AWindowThatTakesAGamesHandleAtAnyPointIsNeverChanged(string scenario)
     {
         // How many port calls the scenario makes when nothing interferes.
         var clean = Build(scenario);
