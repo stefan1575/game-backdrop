@@ -17,6 +17,7 @@ internal sealed class OpenWindowPicker : Form
     private readonly ListView _list;
     private readonly Label _empty;
     private readonly Button _add;
+    private readonly Button _refresh;
 
     public OpenWindowPicker(GameListModel model)
     {
@@ -56,15 +57,15 @@ internal sealed class OpenWindowPicker : Form
         _add = new Button { Text = "Add", AutoSize = true, Enabled = false };
         _add.Click += (_, _) => Pick();
         _list.SelectedIndexChanged += (_, _) => _add.Enabled = _list.SelectedItems.Count > 0;
-        var refresh = new Button { Text = "Refresh", AutoSize = true };
-        refresh.Click += (_, _) => Fill();
+        _refresh = new Button { Text = "Refresh", AutoSize = true };
+        _refresh.Click += (_, _) => Fill();
         var cancel = new Button { Text = "Cancel", AutoSize = true, DialogResult = DialogResult.Cancel };
         AcceptButton = _add;
         CancelButton = cancel;
 
         Controls.Add(_list);
         Controls.Add(_empty);
-        Controls.Add(ButtonRow.Create([refresh], [_add, cancel]));
+        Controls.Add(ButtonRow.Create([_refresh], [_add, cancel]));
     }
 
     /// <summary>The window picked, once the dialog returns OK.</summary>
@@ -84,6 +85,12 @@ internal sealed class OpenWindowPicker : Form
         {
             _images.Dispose();
             _icons.Dispose();
+            // The form disposes its controls too; these are disposed here as well so the
+            // analyzer sees each field's owner (Dispose a second time does nothing).
+            _list.Dispose();
+            _empty.Dispose();
+            _add.Dispose();
+            _refresh.Dispose();
         }
         base.Dispose(disposing);
     }
