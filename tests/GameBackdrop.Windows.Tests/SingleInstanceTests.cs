@@ -54,6 +54,44 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
+    public void AQuitEventThisUserMayNotOpenCountsAsARunningCopyAndLeavesNoOpenListEventBehind()
+    {
+        var handle = CreateLockedEvent(_quit);
+        try
+        {
+            Assert.Null(SingleInstance.Claim(_name, _event, TimeSpan.Zero));
+            Assert.False(EventExists(_event), "the open-list event made for the claim was left open");
+        }
+        finally
+        {
+            _ = CloseHandle(handle);
+        }
+    }
+
+    [Fact]
+    public void AGuardThisUserMayNotOpenLeavesNoEventBehind()
+    {
+        var handle = CreateLockedMutex(_name);
+        try
+        {
+            Assert.Null(SingleInstance.Claim(_name, _event, TimeSpan.Zero));
+            Assert.False(EventExists(_event), "the open-list event made for the claim was left open");
+            Assert.False(EventExists(_quit), "the quit event made for the claim was left open");
+        }
+        finally
+        {
+            _ = CloseHandle(handle);
+        }
+    }
+
+    private static bool EventExists(string name)
+    {
+        if (!EventWaitHandle.TryOpenExisting(name, out var opened)) return false;
+        opened.Dispose();
+        return true;
+    }
+
+    [Fact]
     public void TheFirstCopyGetsTheGuardAndASecondDoesNot()
     {
         using var first = SingleInstance.Claim(_name, _event, TimeSpan.Zero);
