@@ -46,8 +46,9 @@ a `Startup` folder beside that settings file, never in the real Startup folder, 
 run as administrator task under its own name (`ScheduledTask.NameFor`), never the real one. It
 acts on and shows only programs inside that settings file's folder (`ProgramScope`), so copy
 TestWindow into that folder before listing it. Such a test copy runs beside Stefan's real copy
-(Scoop's `game-backdrop`; leave it running) and is told apart by its tray icon's orange corner,
-its tooltip and menu starting "TEST COPY". Use only that icon, never the plain one.
+(a GitHub release exe in `%LOCALAPPDATA%\Programs\GameBackdrop`; leave it running) and is told
+apart by its tray icon's orange corner, its tooltip and menu starting "TEST COPY". Use only that
+icon, never the plain one.
 
 **Screen rule.** Tests that open TestWindow windows run anytime, from any thread. Anything that
 takes over the screen (running the app, the safe run, screenshots, an admin game) is the lead

@@ -8,22 +8,11 @@ nothing is injected into the game.
 
 ## Install
 
-With [Scoop](https://scoop.sh):
-
-```
-scoop bucket add game-backdrop https://github.com/stefan1575/game-backdrop
-scoop install game-backdrop
-```
-
-That adds **Game Backdrop** to the Start menu. `scoop update game-backdrop` gets a new release;
-quit the app from its tray first, as Scoop won't replace a running exe.
-
-Or download `GameBackdrop.exe` from the newest
+Download `GameBackdrop.exe` from the newest
 [release](https://github.com/stefan1575/game-backdrop/releases/latest) and put it somewhere it
 will stay, e.g. `%LOCALAPPDATA%\Programs\GameBackdrop\`. It's one self-contained file: no .NET
 runtime needs installing. The exe isn't code-signed, so the first time you run a downloaded copy
-Windows shows **Windows protected your PC**: click **More info**, then **Run anyway**. (Scoop
-doesn't trigger that: it downloads outside the browser.)
+Windows shows **Windows protected your PC**: click **More info**, then **Run anyway**.
 
 Run it once. It sits in the tray and, on this first run, ticks **Start at logon**: a
 `Game Backdrop.lnk` shortcut in your Startup folder (`shell:startup`) starts it each time you
@@ -54,15 +43,13 @@ The game list lives in `%APPDATA%\GameBackdrop\settings.json`:
 
 ## Uninstall
 
-With Scoop: `scoop uninstall game-backdrop`.
+Run `GameBackdrop.exe --uninstall`, then delete the exe. A copy from before the first release
+(a CI artifact) can't be asked to quit: quit it from its tray first.
 
-A copy you downloaded: run `GameBackdrop.exe --uninstall`, then delete the exe. A copy from
-before the first release (a CI artifact) can't be asked to quit: quit it from its tray first.
-
-Either way, `--uninstall` (Scoop runs it for you) quits a running copy, which puts every game
-back, and removes the Start at logon shortcut and the Always run as administrator task. With the
-task set up, or the app running as administrator, it asks for administrator once. Your game list
-stays in `%APPDATA%\GameBackdrop`; delete that folder to remove it too.
+`--uninstall` quits a running copy, which puts every game back, and removes the Start at logon
+shortcut and the Always run as administrator task. With the task set up, or the app running as
+administrator, it asks for administrator once. Your game list stays in `%APPDATA%\GameBackdrop`;
+delete that folder to remove it too.
 
 ## Build, test and publish
 
@@ -80,9 +67,7 @@ tests and publishes on every push and PR, and keeps the exe as the `GameBackdrop
 pushes to `main`.
 
 Pushing a version tag (`git tag v0.1.0`, `git push origin v0.1.0`) makes a release: the
-`Release` workflow builds and tests that version, attaches the exe to a GitHub Release, and
-points the Scoop manifest (`bucket/game-backdrop.json`) on `main` at it, through
-`tools/update-scoop-manifest.ps1`.
+`Release` workflow builds and tests that version and attaches the exe to a GitHub Release.
 
 `GameBackdrop.exe --settings <path>` runs against another settings file and keeps its Start at
 logon shortcut in a `Startup` folder beside that file, and its Always run as administrator task
