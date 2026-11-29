@@ -125,6 +125,43 @@ public sealed class Win32WindowSystemTests : IDisposable
     }
 
     [Fact]
+    public void AnOpenWindowIsListedUnderItsOwnHandleWithTheTitleItHasNowAndTheExeOfItsProcess()
+    {
+        SetTitle(_hwnd, "Renamed test window");
+
+        var listed = Assert.Single(OpenWindows.List(), w => w.Handle == new WindowHandle(_hwnd));
+
+        Assert.Equal("Renamed test window", listed.Title);
+        var exe = _testWindow.MainModule?.FileName;
+        Assert.NotNull(exe);
+        Assert.Equal(exe, listed.ExePath, ignoreCase: true);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void AnOpenWindowWithNoTitleIsNotListed(string title)
+    {
+        SetTitle(_hwnd, title);
+
+        Assert.DoesNotContain(OpenWindows.List(), w => w.Handle == new WindowHandle(_hwnd));
+    }
+
+    // WM_SETTEXT from another process: Windows copies the text across, so a plain pointer will do.
+    private static void SetTitle(nint hwnd, string title)
+    {
+        var text = Marshal.StringToHGlobalUni(title);
+        try
+        {
+            Assert.NotEqual(0, SendMessage(hwnd, WM_SETTEXT, 0, text));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(text);
+        }
+    }
+
+    [Fact]
     public void TheForegroundWindowIsTheOneTheUserIsIn()
     {
         if (!TryMakeForeground(_hwnd))
@@ -651,7 +688,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     private const int GWL_STYLE = -16, GWL_EXSTYLE = -20;
     private const uint GW_HWNDNEXT = 2;
     private const uint WS_EX_TOPMOST = 0x8, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
-    private const uint WM_KEYDOWN = 0x0100;
+    private const uint WM_KEYDOWN = 0x0100, WM_SETTEXT = 0x000C;
     private const uint WM_MOUSEACTIVATE = 0x0021, WM_LBUTTONDOWN = 0x0201, WM_RBUTTONDOWN = 0x0204, WM_MBUTTONDOWN = 0x0207;
     private const uint HTCLIENT = 1;
     private const nint MA_NOACTIVATE = 3;
