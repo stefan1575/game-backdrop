@@ -179,8 +179,10 @@ public sealed class ScheduledTask(string folder, string name, string exePath, st
 
     private static dynamic Connect()
     {
-        var type = Type.GetTypeFromProgID("Schedule.Service", throwOnError: true)!;
-        dynamic service = Activator.CreateInstance(type)!;
+        var type = Type.GetTypeFromProgID("Schedule.Service", throwOnError: true)
+            ?? throw new InvalidOperationException("The Task Scheduler (Schedule.Service) isn't registered.");
+        dynamic service = Activator.CreateInstance(type)
+            ?? throw new InvalidOperationException("The Task Scheduler (Schedule.Service) couldn't be created.");
         service.Connect();
         return service;
     }

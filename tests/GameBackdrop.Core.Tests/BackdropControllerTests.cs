@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GameBackdrop.Core.Controller;
 using GameBackdrop.Core.Geometry;
 using GameBackdrop.Core.Games;
@@ -195,7 +196,8 @@ public sealed class BackdropControllerTests
     [Fact]
     public void AGameEntryWithoutAnExePathMatchesNothingAndDoesNotStopOtherGames()
     {
-        _games.Insert(0, new GameEntry { ExePath = null! });
+        // As a settings file written by hand can have it: "exePath": null.
+        _games.Insert(0, JsonSerializer.Deserialize<GameEntry>("""{"exePath": null}""") ?? throw new InvalidOperationException());
         StartController();
 
         var game = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600));
@@ -306,7 +308,7 @@ public sealed class BackdropControllerTests
     {
         var controller = StartController();
         var game = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
 
         var notRestored = controller.RestoreAll();
 
@@ -323,7 +325,7 @@ public sealed class BackdropControllerTests
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
         var novel = _desktop.OpenWindowed(_desktop.StartProcess(Novel), new Size(800, 600), left: 70, top: 80);
-        _desktop.FailNextChanges(dota, ChangeResult.Failed);
+        dota.FailNextChanges(ChangeResult.Failed);
 
         var notRestored = controller.Stop();
 
@@ -339,7 +341,7 @@ public sealed class BackdropControllerTests
     {
         var controller = StartController();
         var game = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
-        _desktop.FailNextChanges(game, ChangeResult.PartlyChanged);
+        game.FailNextChanges(ChangeResult.PartlyChanged);
 
         Assert.Single(controller.Stop());
         Assert.Empty(controller.Stop());
@@ -354,7 +356,7 @@ public sealed class BackdropControllerTests
         var process = _desktop.StartProcess(Novel);
         var splashRect = new Rect(100, 100, 500, 400);
         var splash = _desktop.Open(process, FakeWindowSystem.Captioned, splashRect);
-        _desktop.FailNextChanges(splash, ChangeResult.Failed);
+        splash.FailNextChanges(ChangeResult.Failed);
 
         var game = _desktop.OpenWindowed(process, new Size(1280, 720));
 
@@ -371,7 +373,7 @@ public sealed class BackdropControllerTests
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
         var game = _desktop.OpenWindowed(process, new Size(800, 600), left: 50, top: 60, show: false);
-        _desktop.FailNextChanges(game, ChangeResult.PartlyChanged);
+        game.FailNextChanges(ChangeResult.PartlyChanged);
         _desktop.Show(game);
         Assert.False(game.HasBorder); // the styles changed, the rect didn't
 

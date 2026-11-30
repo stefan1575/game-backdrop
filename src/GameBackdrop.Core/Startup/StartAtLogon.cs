@@ -13,9 +13,10 @@ namespace GameBackdrop.Core.Startup;
 public sealed class StartAtLogon(SettingsStore store, IStartupShortcut shortcut, AdministratorTask? task = null)
 {
     /// <summary>Whether the app will start at logon: the task's logon trigger, or else the shortcut.</summary>
-    public bool IsOn => TaskIsSetUp ? task!.StartsAtLogon : shortcut.Exists;
+    public bool IsOn => SetUpTask is { } setUp ? setUp.StartsAtLogon : shortcut.Exists;
 
-    private bool TaskIsSetUp => task?.IsSetUp == true;
+    /// <summary>The scheduled task, while it is set up; else null.</summary>
+    private AdministratorTask? SetUpTask => task?.IsSetUp == true ? task : null;
 
     /// <summary>
     /// Whether the choice can be recorded: false while the settings file can't be read, which is
@@ -65,9 +66,9 @@ public sealed class StartAtLogon(SettingsStore store, IStartupShortcut shortcut,
         if (loaded.Status == SettingsLoadStatus.Corrupt) return;
         var wanted = loaded.Settings.StartAtLogon != false;
 
-        if (TaskIsSetUp)
+        if (SetUpTask is { } setUp)
         {
-            if (task!.StartsAtLogon != wanted) task.Register(atLogon: wanted);
+            if (setUp.StartsAtLogon != wanted) setUp.Register(atLogon: wanted);
             shortcut.Remove();
         }
         else
@@ -92,13 +93,19 @@ public sealed class StartAtLogon(SettingsStore store, IStartupShortcut shortcut,
         if (loaded.Status == SettingsLoadStatus.Corrupt)
             throw new InvalidOperationException($"The settings file can't be read, so the choice can't be recorded: {store.FilePath}");
 
-        if (TaskIsSetUp)
+        if (SetUpTask is { } setUp)
         {
-            task!.Register(atLogon: on);
+            setUp.Register(atLogon: on);
             shortcut.Remove();
         }
-        else if (on) shortcut.Create();
-        else shortcut.Remove();
+        else if (on)
+        {
+            shortcut.Create();
+        }
+        else
+        {
+            shortcut.Remove();
+        }
         loaded.Settings.StartAtLogon = on;
         store.Save(loaded.Settings);
     }

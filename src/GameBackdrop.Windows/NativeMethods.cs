@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text;
 
 // Every DLL this assembly imports is a Windows system DLL, so load them only from System32,
 // never from the app's folder or the current directory.
@@ -285,7 +284,7 @@ internal static class NativeMethods
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "QueryFullProcessImageNameW")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool QueryFullProcessImageName(nint hProcess, uint dwFlags, StringBuilder lpExeName, ref uint lpdwSize);
+    public static extern bool QueryFullProcessImageName(nint hProcess, uint dwFlags, [Out] char[] lpExeName, ref uint lpdwSize);
 
     /// <summary>The process's times, as FILETIMEs; needs only PROCESS_QUERY_LIMITED_INFORMATION.</summary>
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -300,7 +299,7 @@ internal static class NativeMethods
     public static extern int GetWindowTextLength(nint hWnd);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetWindowTextW")]
-    public static extern int GetWindowText(nint hWnd, StringBuilder lpString, int nMaxCount);
+    public static extern int GetWindowText(nint hWnd, [Out] char[] lpString, int nMaxCount);
 
     public const uint DWMWA_CLOAKED = 14;
 

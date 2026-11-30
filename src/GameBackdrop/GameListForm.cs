@@ -173,7 +173,7 @@ internal sealed class GameListForm : Form
     {
         foreach (DataGridViewRow row in _grid.Rows)
         {
-            if (exePath is null || !string.Equals((string)row.Tag!, exePath, StringComparison.OrdinalIgnoreCase)) continue;
+            if (exePath is null || row.Tag is not string rowExe || !string.Equals(rowExe, exePath, StringComparison.OrdinalIgnoreCase)) continue;
             _grid.CurrentCell = row.Cells[column];
             return;
         }
@@ -192,7 +192,7 @@ internal sealed class GameListForm : Form
     {
         if (_loading || e.RowIndex < 0) return;
         var row = _grid.Rows[e.RowIndex];
-        var exe = (string)row.Tag!;
+        if (row.Tag is not string exe) return;
         var value = row.Cells[e.ColumnIndex].Value;
         Save(() =>
         {

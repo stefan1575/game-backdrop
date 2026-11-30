@@ -5,8 +5,10 @@
 - **Presets.** `Directory.Build.props` turns on every .NET analyzer and every IDE style rule
   (`AnalysisLevel` and `AnalysisLevelStyle` `latest-all`, `EnforceCodeStyleInBuild`). The root
   `.editorconfig` sets the style *preferences* to what the code already does (`var`, braces only
-  on multi-line bodies, expression bodies...). It lowers one rule's severity, IDE0058, by Stefan's
-  call, and that line is counted as a suppression in the baseline like any other.
+  on multi-line bodies, expression bodies...). It turns some rules off by Stefan's call, each with
+  its reason beside it: IDE0058, CA1303 (the app is English only), the library-API rules CA1002,
+  CA1003 and CA2227, and IDE0010. Each of those lines is counted as a suppression in the baseline
+  like any other.
 - **Compiler warnings fail the build** (CS*, nullable included): the `StrictCompilerWarnings`
   target in `Directory.Build.targets` reads each compile's SARIF. Analyzer and style warnings
   don't fail the build; the baseline gates them.

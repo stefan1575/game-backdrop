@@ -11,17 +11,18 @@ namespace GameBackdrop.Windows.Tests;
 public sealed class SingleInstanceTests
 {
     private readonly string _name = $@"Local\GameBackdrop.Tests.{Guid.NewGuid():N}";
-    private string _event => _name + ".OpenList";
-    private string _quit => _name + ".Quit";
+    private string EventName => _name + ".OpenList";
+    private string QuitName => _name + ".Quit";
 
     [Fact]
     public void ASecondLaunchAsksTheRunningCopyToOpenItsList()
     {
-        using var running = SingleInstance.Claim(_name, _event, TimeSpan.Zero)!;
+        using var running = SingleInstance.Claim(_name, EventName, TimeSpan.Zero);
+        Assert.NotNull(running);
         using var opened = new ManualResetEventSlim();
         using var listening = running.OnSecondLaunch(new SynchronizationContext(), opened.Set);
 
-        Assert.Null(OnOwnThread(() => SingleInstance.Claim(_name, _event, TimeSpan.Zero)));
+        Assert.Null(OnOwnThread(() => SingleInstance.Claim(_name, EventName, TimeSpan.Zero)));
 
         Assert.True(opened.Wait(TimeSpan.FromSeconds(5)), "the running copy wasn't asked to open its list");
     }
@@ -29,11 +30,12 @@ public sealed class SingleInstanceTests
     [Fact]
     public void ATakeoverThatGivesUpDoesNotAskTheRunningCopyToOpenItsList()
     {
-        using var running = SingleInstance.Claim(_name, _event, TimeSpan.Zero)!;
+        using var running = SingleInstance.Claim(_name, EventName, TimeSpan.Zero);
+        Assert.NotNull(running);
         using var opened = new ManualResetEventSlim();
         using var listening = running.OnSecondLaunch(new SynchronizationContext(), opened.Set);
 
-        Assert.Null(OnOwnThread(() => SingleInstance.Claim(_name, _event, TimeSpan.FromMilliseconds(200))));
+        Assert.Null(OnOwnThread(() => SingleInstance.Claim(_name, EventName, TimeSpan.FromMilliseconds(200))));
 
         Assert.False(opened.Wait(TimeSpan.FromMilliseconds(500)), "a takeover opened the running copy's list");
     }
@@ -42,10 +44,10 @@ public sealed class SingleInstanceTests
     public void AnOpenListEventThisUserMayNotOpenCountsAsARunningCopy()
     {
         // An administrator copy's event, as its mutex in the test below.
-        var handle = CreateLockedEvent(_event);
+        var handle = CreateLockedEvent(EventName);
         try
         {
-            Assert.Null(SingleInstance.Claim(_name, _event, TimeSpan.Zero));
+            Assert.Null(SingleInstance.Claim(_name, EventName, TimeSpan.Zero));
         }
         finally
         {
@@ -56,11 +58,11 @@ public sealed class SingleInstanceTests
     [Fact]
     public void AQuitEventThisUserMayNotOpenCountsAsARunningCopyAndLeavesNoOpenListEventBehind()
     {
-        var handle = CreateLockedEvent(_quit);
+        var handle = CreateLockedEvent(QuitName);
         try
         {
-            Assert.Null(SingleInstance.Claim(_name, _event, TimeSpan.Zero));
-            Assert.False(EventExists(_event), "the open-list event made for the claim was left open");
+            Assert.Null(SingleInstance.Claim(_name, EventName, TimeSpan.Zero));
+            Assert.False(EventExists(EventName), "the open-list event made for the claim was left open");
         }
         finally
         {
@@ -74,9 +76,9 @@ public sealed class SingleInstanceTests
         var handle = CreateLockedMutex(_name);
         try
         {
-            Assert.Null(SingleInstance.Claim(_name, _event, TimeSpan.Zero));
-            Assert.False(EventExists(_event), "the open-list event made for the claim was left open");
-            Assert.False(EventExists(_quit), "the quit event made for the claim was left open");
+            Assert.Null(SingleInstance.Claim(_name, EventName, TimeSpan.Zero));
+            Assert.False(EventExists(EventName), "the open-list event made for the claim was left open");
+            Assert.False(EventExists(QuitName), "the quit event made for the claim was left open");
         }
         finally
         {
@@ -94,18 +96,20 @@ public sealed class SingleInstanceTests
     [Fact]
     public void TheFirstCopyGetsTheGuardAndASecondDoesNot()
     {
-        using var first = SingleInstance.Claim(_name, _event, TimeSpan.Zero);
+        using var first = SingleInstance.Claim(_name, EventName, TimeSpan.Zero);
 
         Assert.NotNull(first);
-        Assert.Null(OnOwnThread(() => SingleInstance.Claim(_name, _event, TimeSpan.Zero)));
+        Assert.Null(OnOwnThread(() => SingleInstance.Claim(_name, EventName, TimeSpan.Zero)));
     }
 
     [Fact]
     public void ACopyStartedAfterTheFirstOneQuitGetsTheGuard()
     {
-        SingleInstance.Claim(_name, _event, TimeSpan.Zero)!.Dispose();
+        var first = SingleInstance.Claim(_name, EventName, TimeSpan.Zero);
+        Assert.NotNull(first);
+        first.Dispose();
 
-        using var next = SingleInstance.Claim(_name, _event, TimeSpan.Zero);
+        using var next = SingleInstance.Claim(_name, EventName, TimeSpan.Zero);
 
         Assert.NotNull(next);
     }
@@ -117,14 +121,14 @@ public sealed class SingleInstanceTests
 
         var takeover = Task.Run(() =>
         {
-            using var guard = SingleInstance.Claim(_name, _event, TimeSpan.FromSeconds(10));
+            using var guard = SingleInstance.Claim(_name, EventName, TimeSpan.FromSeconds(10));
             return guard is not null;
         });
         await Task.Delay(300);
         Assert.False(takeover.IsCompleted, "the takeover went ahead while the other copy still ran");
         running.Release();
 
-        Assert.True(await takeover);
+        Assert.True(await takeover.ConfigureAwait(true));
     }
 
     [Fact]
@@ -132,18 +136,18 @@ public sealed class SingleInstanceTests
     {
         using var running = new HeldElsewhere(_name);
 
-        Assert.Null(OnOwnThread(() => SingleInstance.Claim(_name, _event, TimeSpan.FromMilliseconds(200))));
+        Assert.Null(OnOwnThread(() => SingleInstance.Claim(_name, EventName, TimeSpan.FromMilliseconds(200))));
     }
 
     [Fact]
     public void ACopyThatEndedWithoutLettingGoDoesNotBlockTheNextOne()
     {
         // A thread that ends holding a mutex abandons it, as a copy that crashes does.
-        var holder = new Thread(() => SingleInstance.Claim(_name, _event, TimeSpan.Zero));
+        var holder = new Thread(() => SingleInstance.Claim(_name, EventName, TimeSpan.Zero));
         holder.Start();
         holder.Join();
 
-        using var next = SingleInstance.Claim(_name, _event, TimeSpan.FromSeconds(5));
+        using var next = SingleInstance.Claim(_name, EventName, TimeSpan.FromSeconds(5));
 
         Assert.NotNull(next);
     }
@@ -156,7 +160,7 @@ public sealed class SingleInstanceTests
         var handle = CreateLockedMutex(_name);
         try
         {
-            Assert.Null(SingleInstance.Claim(_name, _event, TimeSpan.Zero));
+            Assert.Null(SingleInstance.Claim(_name, EventName, TimeSpan.Zero));
         }
         finally
         {
@@ -170,29 +174,29 @@ public sealed class SingleInstanceTests
         using var quitAsked = new ManualResetEventSlim();
         using var running = new HeldElsewhere(_name, onQuit: quitAsked.Set);
 
-        Assert.Equal(QuitRequest.Asked, SingleInstance.AskToQuit(_quit));
+        Assert.Equal(QuitRequest.Asked, SingleInstance.AskToQuit(QuitName));
         Assert.True(quitAsked.Wait(TimeSpan.FromSeconds(5)), "the running copy wasn't asked to quit");
 
         running.Release();
-        using var gone = new RunningCopy(TimeSpan.FromSeconds(5), _quit, _name, _event).TryHold();
+        using var gone = new RunningCopy(TimeSpan.FromSeconds(5), QuitName, _name, EventName).TryHold();
         Assert.NotNull(gone);
     }
 
     [Fact]
     public void WithNoCopyRunningThereIsNoneToAsk()
     {
-        Assert.Equal(QuitRequest.NoneRunning, SingleInstance.AskToQuit(_quit));
-        using var gone = new RunningCopy(TimeSpan.Zero, _quit, _name, _event).TryHold();
+        Assert.Equal(QuitRequest.NoneRunning, SingleInstance.AskToQuit(QuitName));
+        using var gone = new RunningCopy(TimeSpan.Zero, QuitName, _name, EventName).TryHold();
         Assert.NotNull(gone);
     }
 
     [Fact]
     public void AQuitEventThisUserMayNotOpenNeedsAdministrator()
     {
-        var locked = CreateLockedEvent(_quit);
+        var locked = CreateLockedEvent(QuitName);
         try
         {
-            Assert.Equal(QuitRequest.NeedsAdministrator, SingleInstance.AskToQuit(_quit));
+            Assert.Equal(QuitRequest.NeedsAdministrator, SingleInstance.AskToQuit(QuitName));
         }
         finally
         {
@@ -203,11 +207,12 @@ public sealed class SingleInstanceTests
     [Fact]
     public void ASecondLaunchDoesNotAskTheRunningCopyToQuit()
     {
-        using var running = SingleInstance.Claim(_name, _event, TimeSpan.Zero)!;
+        using var running = SingleInstance.Claim(_name, EventName, TimeSpan.Zero);
+        Assert.NotNull(running);
         using var quitAsked = new ManualResetEventSlim();
         using var listening = running.OnQuitRequest(new SynchronizationContext(), quitAsked.Set);
 
-        Assert.Null(OnOwnThread(() => SingleInstance.Claim(_name, _event, TimeSpan.Zero)));
+        Assert.Null(OnOwnThread(() => SingleInstance.Claim(_name, EventName, TimeSpan.Zero)));
 
         Assert.False(quitAsked.Wait(TimeSpan.FromMilliseconds(500)), "a second launch asked the running copy to quit");
     }
@@ -348,9 +353,9 @@ public sealed class SingleInstanceTests
         Assert.False(quitAsked.Wait(TimeSpan.FromMilliseconds(500)), "a copy of another scope was asked to quit");
     }
 
-    private static T OnOwnThread<T>(Func<T> work)
+    private static T? OnOwnThread<T>(Func<T> work)
     {
-        T result = default!;
+        T? result = default;
         var thread = new Thread(() => result = work());
         thread.Start();
         thread.Join();

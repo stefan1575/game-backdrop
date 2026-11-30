@@ -2,7 +2,7 @@ namespace GameBackdrop.Core.Settings;
 
 /// <summary>The modifier keys of a hotkey. The values are Win32's MOD_ flags, but this is plain data.</summary>
 [Flags]
-public enum HotkeyModifiers : uint
+public enum HotkeyModifiers
 {
     None = 0,
     Alt = 0x0001,
@@ -82,7 +82,9 @@ public readonly record struct Hotkey(HotkeyModifiers Modifiers, uint VirtualKey)
         if (upper.Length == 1 && upper[0] is (>= 'A' and <= 'Z') or (>= '0' and <= '9')) return upper[0];
         if (upper.Length > 1 && upper[0] == 'F' && int.TryParse(upper.AsSpan(1), out var n) && n is >= 1 and <= 24
             && upper[1] != '0')
+        {
             return VK_F1 + (uint)(n - 1);
+        }
         return null;
     }
 
@@ -94,7 +96,7 @@ public readonly record struct Hotkey(HotkeyModifiers Modifiers, uint VirtualKey)
         if (Modifiers.HasFlag(HotkeyModifiers.Alt)) parts.Add("Alt");
         if (Modifiers.HasFlag(HotkeyModifiers.Shift)) parts.Add("Shift");
         if (Modifiers.HasFlag(HotkeyModifiers.Win)) parts.Add("Win");
-        parts.Add(VirtualKey >= VK_F1 && VirtualKey < VK_F1 + 24 ? $"F{VirtualKey - VK_F1 + 1}" : ((char)VirtualKey).ToString());
+        parts.Add(VirtualKey is >= VK_F1 and < VK_F1 + 24 ? $"F{VirtualKey - VK_F1 + 1}" : ((char)VirtualKey).ToString());
         return string.Join("+", parts);
     }
 }

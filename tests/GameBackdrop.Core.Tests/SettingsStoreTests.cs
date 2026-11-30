@@ -80,10 +80,10 @@ public sealed class SettingsStoreTests : IDisposable
         settings.Games[0].DisplayName = "Renamed";
         store.Save(settings);
 
-        var json = JsonNode.Parse(File.ReadAllText(FilePath))!;
-        Assert.Equal(2, json["futureSetting"]!["nested"]!.AsArray().Count);
-        Assert.Equal("black", (string?)json["games"]![0]!["colour"]);
-        Assert.Equal("Renamed", (string?)json["games"]![0]!["displayName"]);
+        var json = JsonNode.Parse(File.ReadAllText(FilePath));
+        Assert.Equal(2, json?["futureSetting"]?["nested"]?.AsArray().Count);
+        Assert.Equal("black", (string?)json?["games"]?[0]?["colour"]);
+        Assert.Equal("Renamed", (string?)json?["games"]?[0]?["displayName"]);
     }
 
     [Fact]

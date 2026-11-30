@@ -45,7 +45,7 @@ public sealed class ScheduledTaskTests : IDisposable
     [Fact]
     public void RunningTheTaskStartsItsExe()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_marker)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(_marker) ?? throw new InvalidOperationException("The marker has no folder."));
         var task = Task($"/c type nul > \"{_marker}\"");
         task.Register(atLogon: false);
 

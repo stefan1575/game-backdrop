@@ -69,9 +69,9 @@ public sealed class ReviewRegressionTests
         var process = _desktop.StartProcess(Dota);
         var launcher = OpenThickPopup(process);
         var stripped = launcher.Style;
-        _desktop.FailNextChanges(launcher, ChangeResult.Failed);
+        launcher.FailNextChanges(ChangeResult.Failed);
         _desktop.SetOwnFrame(launcher, stripped, Primary.Bounds);
-        _desktop.FailNextChanges(launcher, ChangeResult.Failed);
+        launcher.FailNextChanges(ChangeResult.Failed);
 
         var game = _desktop.OpenWindowed(process, new Size(1280, 720));
 
@@ -90,9 +90,9 @@ public sealed class ReviewRegressionTests
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
         var launcher = _desktop.OpenWindowed(process, new Size(400, 300), left: 40, top: 50);
-        _desktop.FailNextMarks(launcher);
+        launcher.FailNextMarks();
         _desktop.SetOwnFrame(launcher, FakeWindowSystem.Popup, Primary.Bounds);
-        _desktop.FailNextMarks(launcher);
+        launcher.FailNextMarks();
 
         _desktop.OpenWindowed(process, new Size(1280, 720));
 
@@ -112,9 +112,9 @@ public sealed class ReviewRegressionTests
         var controller = StartController();
         var game = OpenThickPopup();
         var stripped = game.Style;
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
         _desktop.SetOwnFrame(game, stripped, Primary.Bounds);
-        _desktop.FailNextChanges(game, refused);
+        game.FailNextChanges(refused);
 
         _desktop.SetOwnFrame(game, stripped, Rect.FromPosition(200, 200, new Size(800, 600)));
 
@@ -182,7 +182,7 @@ public sealed class ReviewRegressionTests
         var controller = StartController();
         var game = OpenThickPopup();
         var stripped = game.Style;
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
         _desktop.SetOwnFrame(game, stripped, Primary.Bounds);
 
         _desktop.SetOwnFrame(game, Plus(stripped, exBits: WS_EX_TOPMOST), game.Outer);
@@ -198,7 +198,7 @@ public sealed class ReviewRegressionTests
         var controller = StartController();
         var game = OpenThickPopup();
         var stripped = game.Style;
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
         _desktop.SetOwnFrame(game, stripped, Primary.Bounds);
         _desktop.SetOwnFrame(game, Plus(stripped, exBits: WS_EX_TOPMOST), game.Outer);
         _time.Advance(TimeSpan.FromSeconds(5));
@@ -216,7 +216,7 @@ public sealed class ReviewRegressionTests
         var controller = StartController();
         var game = OpenThickPopup();
         var stripped = game.Style;
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
         _desktop.SetOwnFrame(game, stripped, Primary.Bounds);
 
         var ownFullscreen = new Rect(-8, -8, 1928, 1088);
@@ -276,7 +276,7 @@ public sealed class ReviewRegressionTests
         var controller = StartController();
         var maximised = Plus(FakeWindowSystem.Popup, WindowStyle.Maximize);
         var game = _desktop.Open(_desktop.StartProcess(Dota), maximised, Primary.WorkArea);
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
 
         _desktop.SetOwnFrame(game, Plus(game.Style, exBits: WS_EX_TOPMOST), Primary.Bounds);
 
@@ -314,7 +314,7 @@ public sealed class ReviewRegressionTests
         var controller = StartController();
         var game = OpenThickPopup();
         var stripped = game.Style;
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
         _desktop.SetOwnFrame(game, stripped, Primary.Bounds);
         _desktop.SetOwnFrame(game, ThickPopup, new Rect(-8, -8, 1928, 1088));
 

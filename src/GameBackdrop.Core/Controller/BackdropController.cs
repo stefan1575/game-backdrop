@@ -229,7 +229,7 @@ public sealed class BackdropController(IWindowSystem windows, GameList games, Ti
         var notRestored = RestoreAll();
         foreach (var left in notRestored.Where(t => t.State == TrackedState.Restyled && restyled.Contains(t.Window)))
             Save(left with { LeftByStop = true });
-        return notRestored.Select(t => _tracked[t.Window]).ToList();
+        return [.. notRestored.Select(t => _tracked[t.Window])];
     }
 
     /// <summary>
@@ -370,7 +370,9 @@ public sealed class BackdropController(IWindowSystem windows, GameList games, Ti
         // The foreground game wins even when it has nothing to toggle: the user is in it.
         if (windows.ForegroundWindow() is { } foreground && TryGetLive(foreground, out tracked, out info)
             && tracked.State != TrackedState.RestorePending)
+        {
             return true;
+        }
         for (var i = _inFront.Count - 1; i >= 0; i--)
         {
             var run = _inFront[i];
@@ -471,7 +473,7 @@ public sealed class BackdropController(IWindowSystem windows, GameList games, Ti
     /// <param name="keptRuns">Game runs whose tracked window this window may not take over from;
     /// any other run's tracked window (a launcher or splash screen) it may, by
     /// <see cref="Replaces"/>. Null: none are kept.</param>
-    private void Consider(WindowHandle handle, IReadOnlySet<GameRun>? keptRuns = null)
+    private void Consider(WindowHandle handle, HashSet<GameRun>? keptRuns = null)
     {
         if (TryGetLive(handle, out var known, out var live))
         {
@@ -571,7 +573,10 @@ public sealed class BackdropController(IWindowSystem windows, GameList games, Ti
         if (result is not (ChangeResult.Ok or ChangeResult.PartlyChanged)) return true;
         tracked = Save(tracked with
         {
-            FrameRestored = false, LeftByStop = false, LastPlaced = _time.GetUtcNow(), Fights = 0,
+            FrameRestored = false,
+            LeftByStop = false,
+            LastPlaced = _time.GetUtcNow(),
+            Fights = 0,
             Owed = tracked.Owed.With(unstripped.TakenOffByBorderless()),
         });
         if (StillLive(tracked) is not { } after) return true;
@@ -695,7 +700,10 @@ public sealed class BackdropController(IWindowSystem windows, GameList games, Ti
         // Ok and PartlyChanged applied the styles, so what they took off is owed.
         tracked = Save(tracked with
         {
-            State = TrackedState.Restyled, EverRestyled = true, LastPlaced = _time.GetUtcNow(), Fights = fights,
+            State = TrackedState.Restyled,
+            EverRestyled = true,
+            LastPlaced = _time.GetUtcNow(),
+            Fights = fights,
             Owed = tracked.Owed.With(info.Style.TakenOffByBorderless()),
         });
         // Each StillLive returning null means the window is gone: nothing to put back.

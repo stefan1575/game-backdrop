@@ -9,7 +9,7 @@ namespace GameBackdrop.Windows.Tests;
 /// hold (Ctrl+Alt+Shift with F21–F23). A press that can't be delivered here (no input desktop)
 /// passes without checking and says so in its output.
 /// </summary>
-[Collection(DesktopCollection.Name)]
+[Collection(SharedDesktop.Name)]
 public sealed class GlobalHotkeyTests
 {
     private readonly ITestOutputHelper _output;
@@ -37,7 +37,9 @@ public sealed class GlobalHotkeyTests
     [Fact]
     public void AHotkeyDisposedIsFreeToRegisterAgain()
     {
-        GlobalHotkey.TryRegister(Unusual(22), () => { })!.Dispose();
+        var first = GlobalHotkey.TryRegister(Unusual(22), () => { });
+        Assert.NotNull(first);
+        first.Dispose();
 
         using var again = GlobalHotkey.TryRegister(Unusual(22), () => { });
 

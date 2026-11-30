@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Text;
 using GameBackdrop.Core.Geometry;
 using GameBackdrop.Core.Layout;
 using GameBackdrop.Core.WindowSystem;
@@ -16,7 +15,7 @@ namespace GameBackdrop.Windows.Tests;
 /// A test that can't set up what it checks here (the foreground, a shell taskbar) passes without
 /// checking and says so in its output (<c>dotnet test --logger "console;verbosity=detailed"</c>).
 /// </summary>
-[Collection(DesktopCollection.Name)]
+[Collection(SharedDesktop.Name)]
 public sealed class Win32WindowSystemTests : IDisposable
 {
     private readonly ITestOutputHelper _output;
@@ -49,7 +48,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     public void AWindowMinimisedBeforeItIsPutBackReopensAtItsOriginalSizeAndPosition()
     {
         var handle = new WindowHandle(_hwnd);
-        var original = _windows.Describe(handle)!;
+        var original = Described(handle);
         var borderless = original.Style.Borderless();
         Assert.Equal(ChangeResult.Ok, _windows.SetFrame(handle,
             new WindowFrame(borderless, Placement.Centre(original.Client.Size, original.Monitor.Bounds))));
@@ -61,7 +60,7 @@ public sealed class Win32WindowSystemTests : IDisposable
         ShowWindow(_hwnd, SW_RESTORE);
         WaitFor(() => IsIconic(_hwnd) ? 0 : 1, "the window to reopen");
 
-        var reopened = _windows.Describe(handle)!;
+        var reopened = Described(handle);
         Assert.Equal(original.Outer, reopened.Outer);
         Assert.Equal(original.Client.Size, reopened.Client.Size);
         Assert.True(reopened.Style.HasCaption);
@@ -112,7 +111,7 @@ public sealed class Win32WindowSystemTests : IDisposable
         {
             var listed = OpenWindows.List();
 
-            var exe = _testWindow.MainModule!.FileName;
+            var exe = _testWindow.MainModule?.FileName;
             var testWindow = Assert.Single(listed, w => string.Equals(w.ExePath, exe, StringComparison.OrdinalIgnoreCase));
             Assert.Equal("Game Backdrop test window", testWindow.Title);
             Assert.DoesNotContain(listed, w => w.Title == "Game Backdrop own window");
@@ -179,10 +178,10 @@ public sealed class Win32WindowSystemTests : IDisposable
     [Fact]
     public void AWindowIsDescribedWithItsProcessIdPathAndStartTime()
     {
-        var info = _windows.Describe(new WindowHandle(_hwnd))!;
+        var info = Described(new WindowHandle(_hwnd));
 
         Assert.Equal(_testWindow.Id, info.ProcessId);
-        Assert.Equal(_testWindow.MainModule!.FileName, info.ProcessPath, ignoreCase: true);
+        Assert.Equal(_testWindow.MainModule?.FileName, info.ProcessPath, ignoreCase: true);
         Assert.Equal(_testWindow.StartTime.ToFileTimeUtc(), info.ProcessStarted);
     }
 
@@ -190,18 +189,18 @@ public sealed class Win32WindowSystemTests : IDisposable
     public void AWindowKeepsItsLifetimeWhenItChangesItself()
     {
         var handle = new WindowHandle(_hwnd);
-        var before = _windows.Describe(handle)!;
+        var before = Described(handle);
 
         _windows.SetFrame(handle, new WindowFrame(before.Style.Borderless(), Rect.FromPosition(10, 10, before.Client.Size)));
 
-        Assert.Equal(before.Lifetime, _windows.Describe(handle)!.Lifetime);
+        Assert.Equal(before.Lifetime, Described(handle).Lifetime);
     }
 
     [Fact]
     public void DescribingTakesInAWindowsDestructionFirst()
     {
         var handle = new WindowHandle(_hwnd);
-        var lifetime = _windows.Describe(handle)!.Lifetime;
+        var lifetime = Described(handle).Lifetime;
 
         _testWindow.Kill();
         _testWindow.WaitForExit();
@@ -221,8 +220,8 @@ public sealed class Win32WindowSystemTests : IDisposable
         var secondHwnd = WaitFor(() => TestWindowOf(second.Id), "the second test window to open");
         var first = new WindowHandle(_hwnd);
         var other = new WindowHandle(secondHwnd);
-        var firstLifetime = _windows.Describe(first)!.Lifetime;
-        var otherLifetime = _windows.Describe(other)!.Lifetime;
+        var firstLifetime = Described(first).Lifetime;
+        var otherLifetime = Described(other).Lifetime;
         Assert.True(PostThreadMessage(GetCurrentThreadId(), WM_APP_PROBE, 0, 0));
 
         _testWindow.Kill();
@@ -242,7 +241,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     [Fact]
     public void ABackdropCoversTheBoundsItIsGivenDirectlyBehindTheWindow()
     {
-        var bounds = _windows.Describe(new WindowHandle(_hwnd))!.Monitor.Bounds;
+        var bounds = Described(new WindowHandle(_hwnd)).Monitor.Bounds;
         var backdrop = _windows.CreateBackdrop();
 
         _windows.ShowBackdrop(backdrop, bounds, new WindowHandle(_hwnd));
@@ -274,7 +273,7 @@ public sealed class Win32WindowSystemTests : IDisposable
             if (!TryMakeForeground(_hwnd)) { NotChecked("the test window could not take the foreground"); return; }
             SetWindowPos(_hwnd, other, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             if (GetForegroundWindow() != _hwnd || ZIndex(other) > ZIndex(_hwnd)) { NotChecked("the foreground or the order changed under the test"); return; }
-            var bounds = _windows.Describe(new WindowHandle(_hwnd))!.Monitor.Bounds;
+            var bounds = Described(new WindowHandle(_hwnd)).Monitor.Bounds;
             var backdrop = _windows.CreateBackdrop();
 
             _windows.ShowBackdrop(backdrop, bounds, new WindowHandle(_hwnd));
@@ -306,7 +305,7 @@ public sealed class Win32WindowSystemTests : IDisposable
             if (!TryMakeForeground(foreground)) { NotChecked("the third window could not take the foreground"); return; }
             SetWindowPos(_hwnd, other, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             if (GetForegroundWindow() != foreground || ZIndex(other) > ZIndex(_hwnd)) { NotChecked("the foreground or the order changed under the test"); return; }
-            var bounds = _windows.Describe(new WindowHandle(_hwnd))!.Monitor.Bounds;
+            var bounds = Described(new WindowHandle(_hwnd)).Monitor.Bounds;
             var backdrop = _windows.CreateBackdrop();
 
             _windows.ShowBackdrop(backdrop, bounds, new WindowHandle(_hwnd));
@@ -347,7 +346,7 @@ public sealed class Win32WindowSystemTests : IDisposable
             Assert.True(ZIndex(target) < ZIndex(anchor), "the target is above the other topmost window");
             TryMakeForeground(targetIsForeground ? target : anchor);
             Thread.Sleep(200);
-            if ((GetForegroundWindow() == target) != targetIsForeground)
+            if (GetForegroundWindow() == target != targetIsForeground)
             {
                 NotChecked(targetIsForeground ? "the target did not get the foreground" : "the target got the foreground");
                 return;
@@ -436,7 +435,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     [Fact]
     public void ShowingABackdropDoesNotTakeTheForeground()
     {
-        var bounds = _windows.Describe(new WindowHandle(_hwnd))!.Monitor.Bounds;
+        var bounds = Described(new WindowHandle(_hwnd)).Monitor.Bounds;
         var before = GetForegroundWindow();
 
         _windows.ShowBackdrop(_windows.CreateBackdrop(), bounds, new WindowHandle(_hwnd));
@@ -447,7 +446,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     [Fact]
     public void AHiddenBackdropIsNotVisibleAndADestroyedOneIsGone()
     {
-        var bounds = _windows.Describe(new WindowHandle(_hwnd))!.Monitor.Bounds;
+        var bounds = Described(new WindowHandle(_hwnd)).Monitor.Bounds;
         var backdrop = _windows.CreateBackdrop();
         Assert.False(IsWindowVisible(backdrop.Value), "created hidden");
         _windows.ShowBackdrop(backdrop, bounds, new WindowHandle(_hwnd));
@@ -467,7 +466,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     [InlineData(WM_MBUTTONDOWN)]
     public void AClickOnABackdropRaisesBackdropClickedAndDoesNotActivateIt(uint button)
     {
-        var bounds = _windows.Describe(new WindowHandle(_hwnd))!.Monitor.Bounds;
+        var bounds = Described(new WindowHandle(_hwnd)).Monitor.Bounds;
         var backdrop = _windows.CreateBackdrop();
         _windows.ShowBackdrop(backdrop, bounds, new WindowHandle(_hwnd));
         var clicks = new List<BackdropHandle>();
@@ -484,7 +483,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     public void HidingAWindowRaisesHiddenWithItsLifetime()
     {
         var handle = new WindowHandle(_hwnd);
-        var lifetime = _windows.Describe(handle)!.Lifetime;
+        var lifetime = Described(handle).Lifetime;
 
         ShowWindow(_hwnd, SW_HIDE);
         WaitFor(() => IsWindowVisible(_hwnd) ? 0 : 1, "the window to hide");
@@ -503,8 +502,8 @@ public sealed class Win32WindowSystemTests : IDisposable
         // move the signed-in user's screen, so the test window cloaks itself instead (C), which
         // only a window's own process may do.
         var handle = new WindowHandle(_hwnd);
-        var lifetime = _windows.Describe(handle)!.Lifetime;
-        Assert.False(_windows.Describe(handle)!.IsCloaked);
+        var lifetime = Described(handle).Lifetime;
+        Assert.False(Described(handle).IsCloaked);
 
         Assert.True(PostMessage(_hwnd, WM_KEYDOWN, 'C', 0));
 
@@ -513,7 +512,7 @@ public sealed class Win32WindowSystemTests : IDisposable
             _windows.Describe(handle); // takes in the queued window events
             return _events.Contains(new WindowEvent(WindowEventKind.Cloaked, handle, lifetime)) ? 1 : 0;
         }, "the Cloaked event");
-        var cloaked = _windows.Describe(handle)!;
+        var cloaked = Described(handle);
         Assert.True(cloaked.IsCloaked);
         Assert.True(cloaked.IsVisible, "a cloaked window is still visible to Windows");
 
@@ -524,7 +523,7 @@ public sealed class Win32WindowSystemTests : IDisposable
             _windows.Describe(handle);
             return _events.Contains(new WindowEvent(WindowEventKind.Uncloaked, handle, lifetime)) ? 1 : 0;
         }, "the Uncloaked event");
-        Assert.False(_windows.Describe(handle)!.IsCloaked);
+        Assert.False(Described(handle).IsCloaked);
     }
 
     [Fact]
@@ -554,7 +553,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     [Fact]
     public void ClippingKeepsTheCursorInsideTheGamesClientAreaAndReleasingFreesIt()
     {
-        var area = _windows.Describe(new WindowHandle(_hwnd))!.Client;
+        var area = Described(new WindowHandle(_hwnd)).Client;
         if (!HoldTheFront() || !CursorCanBeClipped(out var free)) return;
         try
         {
@@ -603,7 +602,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     [Fact]
     public void ReleasingLeavesAClipAnotherProgramSetSinceAlone()
     {
-        var area = _windows.Describe(new WindowHandle(_hwnd))!.Client;
+        var area = Described(new WindowHandle(_hwnd)).Client;
         if (!HoldTheFront() || !CursorCanBeClipped(out _)) return;
         var theirs = new RECT { Left = area.Left + 10, Top = area.Top + 10, Right = area.Right - 10, Bottom = area.Bottom - 10 };
         try
@@ -702,8 +701,18 @@ public sealed class Win32WindowSystemTests : IDisposable
     private static Process StartTestWindow(string arguments)
     {
         var exe = typeof(Win32WindowSystemTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .Single(a => a.Key == "TestWindowExe").Value!;
-        return Process.Start(new ProcessStartInfo(exe, arguments) { UseShellExecute = false })!;
+            .Single(a => a.Key == "TestWindowExe").Value
+            ?? throw new InvalidOperationException("The test assembly names no TestWindowExe.");
+        return Process.Start(new ProcessStartInfo(exe, arguments) { UseShellExecute = false })
+            ?? throw new InvalidOperationException($"TestWindow didn't start: {exe}");
+    }
+
+    /// <summary>The window's description; fails the test if the window is gone.</summary>
+    private WindowInfo Described(WindowHandle window)
+    {
+        var info = _windows.Describe(window);
+        Assert.NotNull(info);
+        return info;
     }
 
     private static nint WaitFor(Func<nint> probe, string what)
@@ -724,9 +733,10 @@ public sealed class Win32WindowSystemTests : IDisposable
         EnumWindows((hwnd, _) =>
         {
             if (GetWindowThreadProcessId(hwnd, out var pid) == 0) return SkipIfGone();
-            var name = new StringBuilder(64);
-            if (GetClassName(hwnd, name, name.Capacity) == 0) return SkipIfGone();
-            if (pid == processId && name.ToString() == "GameBackdropTestWindow" && IsWindowVisible(hwnd)) found = hwnd;
+            var buffer = new char[64];
+            var length = GetClassName(hwnd, buffer, buffer.Length);
+            if (length == 0) return SkipIfGone();
+            if (pid == processId && new string(buffer, 0, length) == "GameBackdropTestWindow" && IsWindowVisible(hwnd)) found = hwnd;
             return found == 0;
         }, 0);
         return found;
@@ -771,7 +781,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     private static extern nint CreateWindowEx(uint exStyle, string className, string? windowName, uint style, int x, int y, int width, int height, nint parent, nint menu, nint instance, nint param);
     [DllImport("user32.dll")] private static extern bool DestroyWindow(nint hwnd);
     private const uint WS_POPUP = 0x80000000, WS_VISIBLE = 0x10000000;
-    private const nint HWND_TOP = 0, HWND_TOPMOST = -1, HWND_NOTOPMOST = -2;
+    private const nint HWND_TOPMOST = -1, HWND_NOTOPMOST = -2;
     private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10;
     private const byte VK_MENU = 0x12;
     private const uint KEYEVENTF_KEYUP = 0x2;
@@ -789,7 +799,7 @@ public sealed class Win32WindowSystemTests : IDisposable
     private delegate bool EnumWindowsProc(nint hwnd, nint lParam);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc proc, nint lParam);
     [DllImport("user32.dll", SetLastError = true)] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
-    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)] private static extern int GetClassName(nint hwnd, StringBuilder name, int max);
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)] private static extern int GetClassName(nint hwnd, [Out] char[] name, int max);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint hwnd);
     [DllImport("user32.dll")] private static extern bool IsWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern bool IsIconic(nint hwnd);

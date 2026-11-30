@@ -61,7 +61,8 @@ public sealed class SettingsStore(string filePath)
     /// <summary>Write the settings to a temp file beside the real one, then swap it in.</summary>
     public void Save(AppSettings settings)
     {
-        var folder = Path.GetDirectoryName(Path.GetFullPath(FilePath))!;
+        var folder = Path.GetDirectoryName(Path.GetFullPath(FilePath))
+            ?? throw new InvalidOperationException($"The settings path is a root, not a file: {FilePath}");
         Directory.CreateDirectory(folder);
         var temp = Path.Combine(folder, $".{Path.GetFileName(FilePath)}.{Guid.NewGuid():N}.tmp");
         try

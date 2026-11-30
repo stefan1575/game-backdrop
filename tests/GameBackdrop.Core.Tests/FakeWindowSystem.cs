@@ -577,7 +577,7 @@ internal sealed class FakeWindowSystem : IWindowSystem
         Calls.Add((call, on));
         if (_handOver is not { } handOver || Calls.Count != handOver.After) return;
         _handOver = null;
-        if (call == PortCall.Describe) _handOverAfterDescribe = (on!.Value, handOver.Action);
+        if (call == PortCall.Describe) _handOverAfterDescribe = (on ?? throw new InvalidOperationException("A Describe call names its window."), handOver.Action);
         else handOver.Action();
     }
 
@@ -598,9 +598,6 @@ internal sealed class FakeWindowSystem : IWindowSystem
     /// <summary>The user clicks the black of a backdrop.</summary>
     public void ClickBackdrop(BackdropHandle backdrop) => Deliver(() => BackdropClicked?.Invoke(backdrop));
 
-    /// <summary>The next <paramref name="count"/> MarkFullscreen calls on the window fail (the shell call errs).</summary>
-    public void FailNextMarks(FakeWindow window, int count = 1) => window.FailedMarks += count;
-
     /// <summary>
     /// Whether the taskbar on <paramref name="monitor"/> is hidden behind a window: as Explorer
     /// does it, when the foreground window is marked fullscreen and is on that monitor.
@@ -610,7 +607,7 @@ internal sealed class FakeWindowSystem : IWindowSystem
 
     /// <summary>The visible backdrops that cover any part of <paramref name="monitor"/>.</summary>
     public IReadOnlyList<FakeBackdrop> VisibleBackdropsOn(MonitorInfo monitor) =>
-        Backdrops.Values.Where(b => b.IsVisible && Overlaps(b.Bounds, monitor.Bounds)).ToList();
+        [.. Backdrops.Values.Where(b => b.IsVisible && Overlaps(b.Bounds, monitor.Bounds))];
 
     /// <summary>The window or backdrop directly behind <paramref name="item"/> in the Z order, or null.</summary>
     public object? DirectlyBehind(object item)
@@ -621,15 +618,9 @@ internal sealed class FakeWindowSystem : IWindowSystem
 
     /// <summary>The given windows and backdrops, front first.</summary>
     public IReadOnlyList<object> ZOrder(params object[] items) =>
-        _zOrder.Where(items.Contains).ToList();
+        [.. _zOrder.Where(items.Contains)];
 
     private static bool Overlaps(Rect a, Rect b) => a.Left < b.Right && b.Left < a.Right && a.Top < b.Bottom && b.Top < a.Bottom;
-
-    /// <summary>The next SetFrame calls on <paramref name="window"/> return these results instead of succeeding.</summary>
-    public void FailNextChanges(FakeWindow window, params ChangeResult[] results)
-    {
-        foreach (var result in results) window.ScriptedResults.Enqueue(result);
-    }
 
     private FakeWindow? Find(WindowHandle handle) => _windows.FirstOrDefault(w => w.Handle == handle);
 
@@ -687,6 +678,15 @@ internal sealed class FakeWindow(WindowHandle handle, FakeProcess process, Windo
 
     /// <summary>How many more MarkFullscreen calls on this window fail.</summary>
     public int FailedMarks { get; set; }
+
+    /// <summary>The next <paramref name="count"/> MarkFullscreen calls on this window fail (the shell call errs).</summary>
+    public void FailNextMarks(int count = 1) => FailedMarks += count;
+
+    /// <summary>The next SetFrame calls on this window return these results instead of succeeding.</summary>
+    public void FailNextChanges(params ChangeResult[] results)
+    {
+        foreach (var result in results) ScriptedResults.Enqueue(result);
+    }
     public WindowHandle? Owner { get; init; }
     public Queue<ChangeResult> ScriptedResults { get; } = new();
 

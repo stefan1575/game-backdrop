@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using GameBackdrop.Core.Controller;
-using GameBackdrop.Core.Games;
 using GameBackdrop.Core.Settings;
 using GameBackdrop.Core.Startup;
 using GameBackdrop.Windows;
@@ -112,8 +111,10 @@ internal sealed class TrayApplication : ApplicationContext
         // its text at 255 characters; both together only come with a corrupt file).
         var notices = new List<string>();
         if (_games.LoadStatus == SettingsLoadStatus.Corrupt)
+        {
             notices.Add($"The settings file couldn't be read, so no games are listed. It is left as it is until the list " +
                 $"is changed, and then kept beside it as a .corrupt copy: {settings.FilePath}");
+        }
 
         if (setUpTask)
         {
@@ -280,7 +281,7 @@ internal sealed class TrayApplication : ApplicationContext
     /// <summary>Start the elevated copy that sets the task up and takes over. False if it didn't start (the UAC prompt was declined, or it failed).</summary>
     private bool StartElevatedCopy()
     {
-        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" };
+        var start = new ProcessStartInfo(Environment.ProcessPath ?? throw new InvalidOperationException("The app's own exe path is unknown.")) { UseShellExecute = true, Verb = "runas" };
         start.ArgumentList.Add(Program.TakeoverFlag);
         start.ArgumentList.Add(Program.SetUpTaskFlag);
         if (_settingsArgument is not null)

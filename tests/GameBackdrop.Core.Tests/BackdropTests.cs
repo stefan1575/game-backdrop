@@ -230,7 +230,7 @@ public sealed class BackdropTests
         var other = OpenOtherApp();
         _desktop.UserActivates(game);
         _desktop.Hide(game);
-        _desktop.FailNextMarks(game, 2); // the marks on Shown and on Foreground
+        game.FailNextMarks(2); // the marks on Shown and on Foreground
 
         _desktop.Show(game);
 
@@ -402,7 +402,7 @@ public sealed class BackdropTests
         var controller = StartController();
         var game = OpenGame(left: 50, top: 60);
         var backdrop = BackdropOver(Primary);
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
 
         Assert.Single(controller.Stop());
 
@@ -420,7 +420,7 @@ public sealed class BackdropTests
     {
         var controller = StartController();
         var game = OpenGame(left: 50, top: 60);
-        _desktop.FailNextMarks(game);
+        game.FailNextMarks();
 
         Assert.Single(controller.Stop());
         Assert.True(game.HasBorder);
@@ -438,9 +438,12 @@ public sealed class BackdropTests
         var data = new TheoryData<WindowEventKind, bool, bool>();
         foreach (var kind in new[] { WindowEventKind.Foreground, WindowEventKind.LocationChanged, WindowEventKind.MinimizeStart,
                      WindowEventKind.MinimizeEnd, WindowEventKind.Hidden, WindowEventKind.Shown })
-        foreach (var stale in new[] { true, false })
-        foreach (var sameGame in new[] { true, false })
-            data.Add(kind, stale, sameGame);
+        {
+            foreach (var stale in new[] { true, false })
+            {
+                foreach (var sameGame in new[] { true, false }) data.Add(kind, stale, sameGame);
+            }
+        }
         return data;
     }
 
@@ -552,7 +555,7 @@ public sealed class BackdropTests
         return () => newcomer ?? throw new InvalidOperationException($"No {call} ran.");
     }
 
-    private void AssertNewcomerKeptAsItWas(FakeWindow newcomer, bool markedFullscreen)
+    private static void AssertNewcomerKeptAsItWas(FakeWindow newcomer, bool markedFullscreen)
     {
         Assert.Equal(NewcomerRect, newcomer.Outer);
         Assert.Equal(FakeWindowSystem.Captioned, newcomer.Style);
@@ -567,7 +570,7 @@ public sealed class BackdropTests
     {
         var controller = StartController();
         var game = OpenGame();
-        if (callSaysGone) _desktop.FailNextChanges(game, ChangeResult.WindowGone);
+        if (callSaysGone) game.FailNextChanges(ChangeResult.WindowGone);
         var newcomer = ReplaceDuringNext(PortCall.SetFrame, game, markedFullscreen: true);
 
         Assert.Empty(controller.Stop());
@@ -623,7 +626,7 @@ public sealed class BackdropTests
         var controller = StartController();
         var game = OpenGame();
         var backdrop = BackdropOver(Primary);
-        _desktop.FailNextChanges(game, ChangeResult.WindowGone);
+        game.FailNextChanges(ChangeResult.WindowGone);
         var newcomer = ReplaceDuringNext(PortCall.SetFrame, game);
 
         _desktop.Move(game, Rect.FromPosition(2500, 100, new Size(800, 600)));
