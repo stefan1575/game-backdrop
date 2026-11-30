@@ -149,7 +149,7 @@ public sealed class ToggleTests
     {
         var controller = StartController();
         var process = _desktop.StartProcess(Dota);
-        var splash = _desktop.OpenPopup(process, Rect.FromPosition(800, 400, new Size(320, 200)));
+        _desktop.OpenPopup(process, Rect.FromPosition(800, 400, new Size(320, 200)));
         Assert.Single(_desktop.VisibleBackdropsOn(Primary));
         controller.ToggleBackdrop();
 
@@ -335,7 +335,7 @@ public sealed class ToggleTests
     {
         var controller = StartController();
         var game = OpenGame();
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
 
         controller.ToggleBackdrop();
         Assert.False(game.HasBorder);
@@ -352,7 +352,7 @@ public sealed class ToggleTests
     {
         var controller = StartController();
         var game = OpenGame();
-        _desktop.FailNextMarks(game);
+        game.FailNextMarks();
         controller.ToggleBackdrop();
 
         _desktop.Move(game, Rect.FromPosition(200, 150, OpenedAt(100, 100).Outer.Size));
@@ -367,7 +367,7 @@ public sealed class ToggleTests
     {
         var controller = StartController();
         var game = OpenGame();
-        _desktop.FailNextMarks(game);
+        game.FailNextMarks();
         controller.ToggleBackdrop();
 
         _desktop.Raise(WindowEventKind.LocationChanged, game);
@@ -382,7 +382,7 @@ public sealed class ToggleTests
     {
         var controller = StartController();
         var game = OpenGame();
-        _desktop.FailNextMarks(game);
+        game.FailNextMarks();
         controller.ToggleBackdrop();
 
         _desktop.ResizeClient(game, new Size(1024, 768));
@@ -400,7 +400,7 @@ public sealed class ToggleTests
     {
         var controller = StartController();
         var game = OpenGame();
-        _desktop.FailNextMarks(game);
+        game.FailNextMarks();
         controller.ToggleBackdrop();
         Assert.True(game.IsMarkedFullscreen);
         _desktop.Move(game, Rect.FromPosition(200, 150, OpenedAt(100, 100).Outer.Size));

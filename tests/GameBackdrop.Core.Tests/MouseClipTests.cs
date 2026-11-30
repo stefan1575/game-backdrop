@@ -176,7 +176,7 @@ public sealed class MouseClipTests
         _desktop.Move(game, Rect.FromPosition(400, 200, new Size(1024, 768)));
 
         Assert.Equal(game.Client, _desktop.CursorClip);
-        Assert.Equal(new Size(1024, 768), _desktop.CursorClip!.Value.Size);
+        Assert.Equal(new Size(1024, 768), _desktop.CursorClip?.Size);
     }
 
     [Fact]
@@ -287,7 +287,7 @@ public sealed class MouseClipTests
     public void FreeingTheMouseLeavesAClipTheGameSetItselfAlone()
     {
         var controller = StartController();
-        var game = OpenGame();
+        OpenGame();
 
         _desktop.SomeoneElseClipsCursor(new Rect(600, 300, 1000, 700));
         controller.Stop();

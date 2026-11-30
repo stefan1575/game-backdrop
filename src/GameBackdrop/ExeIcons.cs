@@ -3,7 +3,7 @@ namespace GameBackdrop;
 /// <summary>Each exe's icon at one size, read from the exe file once and kept until disposed.</summary>
 internal sealed class ExeIcons(int size) : IDisposable
 {
-    private readonly Dictionary<string, Bitmap> _icons = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Bitmap> _icons = [with(StringComparer.OrdinalIgnoreCase)];
     private Bitmap? _generic;
 
     /// <summary>The exe's own icon, or the generic program icon if it has none or can't be read (moved, deleted).</summary>

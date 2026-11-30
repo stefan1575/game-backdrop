@@ -3,8 +3,18 @@ using GameBackdrop.Core.Games;
 namespace GameBackdrop.Core.Settings;
 
 /// <summary>The settings file couldn't be written; the list is left as it was.</summary>
-public sealed class SettingsSaveException(string filePath, Exception inner)
-    : Exception($"The settings file couldn't be saved: {filePath}\n{inner.Message}", inner);
+public sealed class SettingsSaveException : Exception
+{
+    public SettingsSaveException() { }
+
+    public SettingsSaveException(string message) : base(message) { }
+
+    public SettingsSaveException(string message, Exception innerException) : base(message, innerException) { }
+
+    /// <summary>Saving to <paramref name="filePath"/> failed with <paramref name="inner"/>.</summary>
+    internal static SettingsSaveException For(string filePath, Exception inner) =>
+        new($"The settings file couldn't be saved: {filePath}\n{inner.Message}", inner);
+}
 
 public enum AddResult
 {
@@ -142,7 +152,7 @@ public sealed class GameListModel
     public bool Remove(string exePath)
     {
         if (!_settings.Games.Any(g => g.IsFor(exePath))) return false;
-        Commit(_settings.Games.Where(g => !g.IsFor(exePath)).ToList());
+        Commit([.. _settings.Games.Where(g => !g.IsFor(exePath))]);
         return true;
     }
 
@@ -154,20 +164,22 @@ public sealed class GameListModel
     private bool Change(string exePath, Action<GameEntry> change)
     {
         if (!_settings.Games.Any(g => g.IsFor(exePath))) return false;
-        Commit(_settings.Games.Select(g =>
+        Commit([.. _settings.Games.Select(g =>
         {
             if (!g.IsFor(exePath)) return g;
             var changed = g.Copy();
             change(changed);
             return changed;
-        }).ToList());
+        })]);
         return true;
     }
 
     private void KeepCorruptFile()
     {
         var path = _store.FilePath;
-        var copy = Path.Combine(Path.GetDirectoryName(path)!,
+        var folder = Path.GetDirectoryName(path)
+            ?? throw new InvalidOperationException($"The settings path is a root, not a file: {path}");
+        var copy = Path.Combine(folder,
             $"{Path.GetFileNameWithoutExtension(path)}.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}.json");
         // Gone since it was read: nothing to keep.
         if (File.Exists(path)) File.Copy(path, copy, overwrite: false);
@@ -211,7 +223,7 @@ public sealed class GameListModel
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new SettingsSaveException(_store.FilePath, e);
+            throw SettingsSaveException.For(_store.FilePath, e);
         }
         _settings = next;
         Changed?.Invoke();

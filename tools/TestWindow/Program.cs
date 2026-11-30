@@ -48,7 +48,7 @@ internal static class Program
         };
         if (RegisterClassEx(ref windowClass) == 0) return 1;
 
-        var outer = OuterFor(_clientSize, WS_OVERLAPPEDWINDOW);
+        var (outerWidth, outerHeight) = OuterFor(_clientSize, WS_OVERLAPPEDWINDOW);
         nint menu = 0;
         if (_hasMenu)
         {
@@ -58,7 +58,7 @@ internal static class Program
                 AppendMenu(menu, MF_STRING, (nuint)(i + 1), i < names.Length ? names[i] : $"Item &{i + 1}");
         }
         var hwnd = CreateWindowEx(0, windowClass.lpszClassName, "Game Backdrop test window", WS_OVERLAPPEDWINDOW,
-            100, 100, outer.Width, outer.Height, 0, menu, instance, 0);
+            100, 100, outerWidth, outerHeight, 0, menu, instance, 0);
         if (hwnd == 0) return 1;
         if (Option(args, "--mode") == "fullscreen") MakeBorderlessFullscreen(hwnd);
         GetClientRect(hwnd, out _rendered);
@@ -84,6 +84,7 @@ internal static class Program
                     case 'R': NextSize(hwnd); break;
                     case 'C': ToggleCloak(hwnd); break;
                     case VK_ESCAPE: DestroyWindow(hwnd); break;
+                    default: break;
                 }
                 return 0;
             case WM_SIZE:
@@ -96,6 +97,8 @@ internal static class Program
             case WM_DESTROY:
                 PostQuitMessage(0);
                 return 0;
+            default:
+                break;
         }
         return DefWindowProc(hwnd, msg, wParam, lParam);
     }
@@ -103,8 +106,8 @@ internal static class Program
     private static void MakeWindowed(nint hwnd)
     {
         SetWindowLongPtr(hwnd, GWL_STYLE, (nint)(WS_OVERLAPPEDWINDOW | WS_VISIBLE));
-        var outer = OuterFor(_clientSize, WS_OVERLAPPEDWINDOW);
-        SetWindowPos(hwnd, 0, 100, 100, outer.Width, outer.Height, SWP_NOZORDER | SWP_FRAMECHANGED);
+        var (outerWidth, outerHeight) = OuterFor(_clientSize, WS_OVERLAPPEDWINDOW);
+        SetWindowPos(hwnd, 0, 100, 100, outerWidth, outerHeight, SWP_NOZORDER | SWP_FRAMECHANGED);
         GetClientRect(hwnd, out _rendered);
     }
 
@@ -130,8 +133,8 @@ internal static class Program
     {
         _clientSize = Sizes[++_nextSize % Sizes.Length];
         var style = (uint)GetWindowLongPtr(hwnd, GWL_STYLE);
-        var outer = OuterFor(_clientSize, style);
-        SetWindowPos(hwnd, 0, 0, 0, outer.Width, outer.Height, SWP_NOZORDER | SWP_NOMOVE);
+        var (outerWidth, outerHeight) = OuterFor(_clientSize, style);
+        SetWindowPos(hwnd, 0, 0, 0, outerWidth, outerHeight, SWP_NOZORDER | SWP_NOMOVE);
         GetClientRect(hwnd, out _rendered);
     }
 

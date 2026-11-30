@@ -33,10 +33,7 @@ public sealed class HotkeyTests
     [InlineData("Ctrl+Hyper+B")]
     [InlineData("Ctrl+F25")]
     [InlineData("Ctrl+")]
-    public void AHotkeyThatIsntAModifierAndOneKeyIsRefused(string text)
-    {
-        Assert.False(Hotkey.TryParse(text, out _));
-    }
+    public void AHotkeyThatIsntAModifierAndOneKeyIsRefused(string text) => Assert.False(Hotkey.TryParse(text, out _));
 
     [Fact]
     public void AHotkeyWritesBackInTheFormItReads()

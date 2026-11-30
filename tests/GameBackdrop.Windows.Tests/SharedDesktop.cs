@@ -5,7 +5,7 @@ namespace GameBackdrop.Windows.Tests;
 /// time: one test's key press or foreground change would upset another's.
 /// </summary>
 [CollectionDefinition(Name)]
-public sealed class DesktopCollection
+public sealed class SharedDesktop
 {
     public const string Name = "Desktop";
 }

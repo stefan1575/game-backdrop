@@ -139,7 +139,7 @@ public sealed class LiveChangeTests
         var controller = StartController();
         var game = OpenThickPopupGame();
         var stripped = game.Style;
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
 
         _desktop.SetOwnFrame(game, stripped, Primary.Bounds);
 
@@ -170,7 +170,7 @@ public sealed class LiveChangeTests
     {
         var controller = StartController();
         var game = OpenGame();
-        _desktop.FailNextMarks(game);
+        game.FailNextMarks();
 
         _desktop.SetOwnFrame(game, FakeWindowSystem.Popup, Primary.Bounds);
 

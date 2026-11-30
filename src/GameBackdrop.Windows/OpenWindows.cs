@@ -1,4 +1,3 @@
-using System.Text;
 using GameBackdrop.Core.WindowSystem;
 using static GameBackdrop.Windows.NativeMethods;
 
@@ -47,7 +46,8 @@ public static class OpenWindows
     {
         var length = GetWindowTextLength(hwnd);
         if (length <= 0) return "";
-        var text = new StringBuilder(length + 1);
-        return GetWindowText(hwnd, text, text.Capacity) > 0 ? text.ToString() : "";
+        var text = new char[length + 1];
+        var copied = GetWindowText(hwnd, text, text.Length);
+        return copied > 0 ? new string(text, 0, copied) : "";
     }
 }

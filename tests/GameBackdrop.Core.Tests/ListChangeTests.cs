@@ -17,7 +17,10 @@ public sealed class ListChangeTests
         new(FakeWindowSystem.Captioned, Rect.FromPosition(50, 60, new Size(816, 639)));
 
     private readonly FakeWindowSystem _desktop = new();
-    private BackdropController _controller = null!;
+    private BackdropController? _controller;
+
+    private BackdropController Controller =>
+        _controller ?? throw new InvalidOperationException("StartController makes the controller.");
 
     private static GameEntry Entry(string exe, string name, bool enabled = true) =>
         new() { ExePath = exe, DisplayName = name, Enabled = enabled };
@@ -28,7 +31,7 @@ public sealed class ListChangeTests
         _controller.Start();
     }
 
-    private void ListChangesTo(params GameEntry[] games) => _controller.UpdateGames(new GameList(games));
+    private void ListChangesTo(params GameEntry[] games) => Controller.UpdateGames(new GameList(games));
 
     private FakeWindow OpenDota() => _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
 
@@ -50,7 +53,7 @@ public sealed class ListChangeTests
         ListChangesTo(Entry(Dota, "Dota 2", enabled: false));
 
         AssertPutBack(game, DotaOriginal);
-        Assert.Empty(_controller.TrackedWindows);
+        Assert.Empty(Controller.TrackedWindows);
     }
 
     [Fact]
@@ -146,7 +149,7 @@ public sealed class ListChangeTests
 
     private void AssertMainWindowChosen(FakeWindow splash, FakeWindow main)
     {
-        Assert.Equal(main.Handle, Assert.Single(_controller.TrackedWindows).Window);
+        Assert.Equal(main.Handle, Assert.Single(Controller.TrackedWindows).Window);
         Assert.False(main.HasBorder);
         Assert.Same(Assert.Single(_desktop.VisibleBackdropsOn(Primary)), _desktop.DirectlyBehind(main));
         Assert.Equal(new WindowFrame(FakeWindowSystem.Popup, new Rect(100, 100, 500, 400)), new WindowFrame(splash.Style, splash.Outer));
@@ -185,7 +188,7 @@ public sealed class ListChangeTests
 
         ListChangesTo(Entry(Dota, "Dota 2 Reborn"));
 
-        Assert.Equal(game.Handle, Assert.Single(_controller.TrackedWindows).Window);
+        Assert.Equal(game.Handle, Assert.Single(Controller.TrackedWindows).Window);
         Assert.False(game.HasBorder);
         Assert.True(other.HasBorder);
     }
@@ -216,7 +219,7 @@ public sealed class ListChangeTests
         Assert.False(game.HasBorder);
         Assert.False(backdrop.IsDestroyed);
         Assert.Equal(changesBefore, game.PortChanges.Count);
-        Assert.Equal("Dota 2", Assert.Single(_controller.TrackedWindows).Game.DisplayName);
+        Assert.Equal("Dota 2", Assert.Single(Controller.TrackedWindows).Game.DisplayName);
     }
 
     [Fact]
@@ -224,13 +227,13 @@ public sealed class ListChangeTests
     {
         StartController(Entry(Dota, "Dota 2"));
         var game = OpenDota();
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
 
         ListChangesTo(Entry(Dota, "Dota 2", enabled: false));
 
         Assert.False(game.HasBorder);
         Assert.Empty(_desktop.VisibleBackdropsOn(Primary));
-        Assert.Empty(_controller.Stop());
+        Assert.Empty(Controller.Stop());
         AssertPutBack(game, DotaOriginal);
     }
 
@@ -239,14 +242,14 @@ public sealed class ListChangeTests
     {
         StartController(Entry(Dota, "Dota 2"));
         var game = OpenDota();
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
         ListChangesTo(Entry(Dota, "Dota 2", enabled: false));
 
         ListChangesTo(Entry(Dota, "Dota 2"));
 
         Assert.False(game.HasBorder);
         Assert.Same(Assert.Single(_desktop.VisibleBackdropsOn(Primary)), _desktop.DirectlyBehind(game));
-        _controller.Stop();
+        Controller.Stop();
         AssertPutBack(game, DotaOriginal);
     }
 
@@ -257,15 +260,15 @@ public sealed class ListChangeTests
     {
         StartController(Entry(Dota, "Dota 2"), Entry(Novel, "Novel"));
         var game = OpenDota();
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
         GameEntry[] withoutDota = removed ? [Entry(Novel, "Novel")] : [Entry(Dota, "Dota 2", enabled: false), Entry(Novel, "Novel")];
         ListChangesTo(withoutDota);
 
         // The retry on the next change fails too: the frame is still owed.
-        _desktop.FailNextChanges(game, ChangeResult.Failed);
+        game.FailNextChanges(ChangeResult.Failed);
         ListChangesTo([.. withoutDota, Entry(@"C:\Games\other.exe", "Other")]);
 
-        Assert.Empty(_controller.Stop());
+        Assert.Empty(Controller.Stop());
         AssertPutBack(game, DotaOriginal);
     }
 
@@ -276,15 +279,15 @@ public sealed class ListChangeTests
         var process = _desktop.StartProcess(Novel);
         var splashOriginal = new WindowFrame(FakeWindowSystem.Captioned, new Rect(100, 100, 500, 400));
         var splash = _desktop.Open(process, splashOriginal.Style, splashOriginal.Outer);
-        _desktop.FailNextChanges(splash, ChangeResult.Failed);
+        splash.FailNextChanges(ChangeResult.Failed);
         _desktop.OpenWindowed(process, new Size(1280, 720));
         Assert.False(splash.HasBorder);
 
-        _desktop.FailNextChanges(splash, ChangeResult.Failed);
+        splash.FailNextChanges(ChangeResult.Failed);
         ListChangesTo();
 
         Assert.False(splash.HasBorder);
-        Assert.Empty(_controller.Stop());
+        Assert.Empty(Controller.Stop());
         AssertPutBack(splash, splashOriginal);
     }
 
@@ -297,7 +300,7 @@ public sealed class ListChangeTests
         ListChangesTo(Entry(Dota, "Dota 2", enabled: false));
 
         Assert.Empty(game.PortChanges);
-        Assert.Empty(_controller.TrackedWindows);
+        Assert.Empty(Controller.TrackedWindows);
     }
 
     [Fact]
@@ -319,7 +322,7 @@ public sealed class ListChangeTests
     {
         StartController();
         var game = OpenDota();
-        _controller.Stop();
+        Controller.Stop();
 
         ListChangesTo(Entry(Dota, "Dota 2"));
 

@@ -116,8 +116,8 @@ internal sealed class OpenWindowPicker : Form
 
     private void Pick()
     {
-        if (_list.SelectedItems.Count == 0) return;
-        Picked = (OpenWindow)_list.SelectedItems[0].Tag!;
+        if (_list.SelectedItems.Count == 0 || _list.SelectedItems[0].Tag is not OpenWindow picked) return;
+        Picked = picked;
         DialogResult = DialogResult.OK;
     }
 }

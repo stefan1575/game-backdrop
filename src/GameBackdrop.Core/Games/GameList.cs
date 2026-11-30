@@ -11,7 +11,7 @@ namespace GameBackdrop.Core.Games;
 public sealed class GameList(IEnumerable<GameEntry> games, ProgramScope? scope = null)
 {
     // An entry without a path can never match; dropping it keeps matching safe whoever built the list.
-    private readonly IReadOnlyList<GameEntry> _games = games.Where(g => !string.IsNullOrWhiteSpace(g?.ExePath)).ToList();
+    private readonly IReadOnlyList<GameEntry> _games = [.. games.Where(g => !string.IsNullOrWhiteSpace(g?.ExePath))];
     private readonly ProgramScope _scope = scope ?? ProgramScope.Any;
 
     public static GameList Empty { get; } = new([]);

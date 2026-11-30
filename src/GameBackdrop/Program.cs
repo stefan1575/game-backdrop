@@ -101,8 +101,10 @@ internal static class Program
         // The tray app installed the UI thread's context; a second launch is answered on it.
         // Declared after the tray, so it stops (and waits out a signal in flight) before the tray
         // and its context are disposed.
-        using var secondLaunches = instance.OnSecondLaunch(SynchronizationContext.Current!, tray.ShowList);
-        using var quitRequests = instance.OnQuitRequest(SynchronizationContext.Current!, tray.QuitForUninstall);
+        var uiContext = SynchronizationContext.Current
+            ?? throw new InvalidOperationException("The tray app installed no synchronization context.");
+        using var secondLaunches = instance.OnSecondLaunch(uiContext, tray.ShowList);
+        using var quitRequests = instance.OnQuitRequest(uiContext, tray.QuitForUninstall);
         Application.Run(tray);
         return 0;
     }
@@ -145,7 +147,8 @@ internal static class Program
         }
         try
         {
-            using var elevated = Process.Start(start)!;
+            using var elevated = Process.Start(start);
+            if (elevated is null) return Failed("Couldn't start the uninstall as administrator. Nothing was removed.");
             elevated.WaitForExit();
             return elevated.ExitCode;
         }

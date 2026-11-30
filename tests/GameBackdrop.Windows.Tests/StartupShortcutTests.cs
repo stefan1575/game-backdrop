@@ -19,7 +19,8 @@ public sealed class StartupShortcutTests : IDisposable
 
         Assert.True(shortcut.Exists);
         Assert.Equal(["Game Backdrop.lnk"], Directory.GetFiles(_folder).Select(Path.GetFileName));
-        var target = shortcut.Read()!;
+        var target = shortcut.Read();
+        Assert.NotNull(target);
         Assert.Equal(@"C:\Tools\GameBackdrop.exe", target.ExePath);
         Assert.Equal("--settings \"D:\\My Settings\\s.json\"", target.Arguments);
     }
@@ -32,7 +33,7 @@ public sealed class StartupShortcutTests : IDisposable
         var moved = new StartupShortcut(_folder, @"C:\New\GameBackdrop.exe", "");
         moved.Create();
 
-        Assert.Equal(@"C:\New\GameBackdrop.exe", moved.Read()!.ExePath);
+        Assert.Equal(@"C:\New\GameBackdrop.exe", moved.Read()?.ExePath);
         Assert.Single(Directory.GetFiles(_folder));
     }
 

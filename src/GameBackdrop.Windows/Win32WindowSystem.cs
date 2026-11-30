@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
-using System.Text;
 using GameBackdrop.Core.Geometry;
 using GameBackdrop.Core.WindowSystem;
 using static GameBackdrop.Windows.NativeMethods;
@@ -130,6 +129,7 @@ public sealed class Win32WindowSystem : IWindowSystem, IDisposable
 
     public ChangeResult SetFrame(WindowHandle window, WindowFrame frame)
     {
+        ArgumentNullException.ThrowIfNull(frame);
         var hwnd = window.Value;
         if (!IsWindow(hwnd)) return ChangeResult.WindowGone;
         var previousStyle = (uint)GetWindowLongPtr(hwnd, GWL_STYLE);
@@ -259,10 +259,9 @@ public sealed class Win32WindowSystem : IWindowSystem, IDisposable
 
     /// <summary>
     /// Take in the window destructions the OS has already reported, so lifetimes are current.
-    /// Public for the native tests; <see cref="Describe"/> calls it first.
+    /// <see cref="Describe"/> calls it first.
     /// </summary>
-    public void CatchUp()
-    {
+    private static void CatchUp() =>
         // Out-of-context WinEvents are queued to this thread and delivered while it checks its
         // queue, after posted messages: an unfiltered PeekMessage stops at the first posted
         // message (WinForms nearly always has one waiting) before reaching them. Filtering on a
@@ -272,7 +271,6 @@ public sealed class Win32WindowSystem : IWindowSystem, IDisposable
         // runs from inside this call. (Like any PeekMessage, it does deliver messages other
         // threads are sending to this thread's windows.)
         PeekMessage(out _, 0, NeverPosted, NeverPosted, PM_NOREMOVE);
-    }
 
     public void Dispose()
     {
@@ -386,9 +384,9 @@ public sealed class Win32WindowSystem : IWindowSystem, IDisposable
         if (process == 0) return (null, 0);
         try
         {
-            var buffer = new StringBuilder(1024);
-            var size = (uint)buffer.Capacity;
-            var path = QueryFullProcessImageName(process, 0, buffer, ref size) ? buffer.ToString() : null;
+            var buffer = new char[1024];
+            var size = (uint)buffer.Length;
+            var path = QueryFullProcessImageName(process, 0, buffer, ref size) ? new string(buffer, 0, (int)size) : null;
             var started = GetProcessTimes(process, out var creation, out _, out _, out _) ? creation : 0;
             return (path, started);
         }

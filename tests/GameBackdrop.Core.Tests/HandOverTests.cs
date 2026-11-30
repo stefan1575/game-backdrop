@@ -53,7 +53,7 @@ public sealed class HandOverTests
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
         _desktop.OpenWindowed(_desktop.StartProcess(Novel, elevated: true), new Size(800, 600));
-        _desktop.FailNextChanges(dota, ChangeResult.Failed, ChangeResult.Failed, ChangeResult.Failed, ChangeResult.Failed);
+        dota.FailNextChanges(ChangeResult.Failed, ChangeResult.Failed, ChangeResult.Failed, ChangeResult.Failed);
         var started = 0;
 
         var result = controller.HandOver(() => { started++; return true; }, retries: 3);
@@ -72,7 +72,7 @@ public sealed class HandOverTests
     {
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
-        _desktop.FailNextChanges(dota, ChangeResult.Failed, ChangeResult.Failed);
+        dota.FailNextChanges(ChangeResult.Failed, ChangeResult.Failed);
         var retries = 0;
 
         var result = controller.HandOver(() => true, retries: 3, beforeRetry: () => retries++);
@@ -88,7 +88,7 @@ public sealed class HandOverTests
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
         _desktop.OpenWindowed(_desktop.StartProcess(Novel, elevated: true), new Size(800, 600));
-        _desktop.FailNextChanges(dota, ChangeResult.Failed);
+        dota.FailNextChanges(ChangeResult.Failed);
         Assert.False(controller.HandOver(() => true).HandedOver);
 
         BackdropController? elevated = null;
@@ -100,7 +100,8 @@ public sealed class HandOverTests
             return true;
         });
         controller.Stop(); // this copy quits
-        elevated!.Start();
+        Assert.NotNull(elevated);
+        elevated.Start();
 
         Assert.True(result.HandedOver);
         AssertRestyledWithBackdrop(dota);
@@ -133,7 +134,7 @@ public sealed class HandOverTests
     {
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
-        _desktop.FailNextMarks(dota);
+        dota.FailNextMarks();
 
         var result = controller.HandOver(() => true);
 
@@ -150,7 +151,7 @@ public sealed class HandOverTests
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
         // The shell refuses the unmark on Stop, its three retries and Start, and the mark that follows.
-        _desktop.FailNextMarks(dota, 6);
+        dota.FailNextMarks(6);
 
         var result = controller.HandOver(() => true, retries: 3);
 
@@ -175,7 +176,7 @@ public sealed class HandOverTests
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
         // Each restore gives back the title bar but not the outer rectangle.
-        _desktop.FailNextChanges(dota, ChangeResult.PartlyChanged, ChangeResult.PartlyChanged, ChangeResult.PartlyChanged, ChangeResult.PartlyChanged);
+        dota.FailNextChanges(ChangeResult.PartlyChanged, ChangeResult.PartlyChanged, ChangeResult.PartlyChanged, ChangeResult.PartlyChanged);
 
         var result = controller.HandOver(() => true, retries: 3);
 
@@ -193,7 +194,7 @@ public sealed class HandOverTests
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
         // Its frame comes back but the unmark fails on Stop, the retry and Start; the user
         // minimises the game meanwhile, so carrying on can't change it yet.
-        _desktop.FailNextMarks(dota, 3);
+        dota.FailNextMarks(3);
 
         var result = controller.HandOver(() => true, retries: 1, beforeRetry: () => _desktop.Minimise(dota));
 
@@ -227,7 +228,7 @@ public sealed class HandOverTests
         var controller = StartController();
         var dota = _desktop.OpenWindowed(_desktop.StartProcess(Dota), new Size(800, 600), left: 50, top: 60);
         // The toggle's unmark, then the hand-over's Stop and its three retries.
-        _desktop.FailNextMarks(dota, 5);
+        dota.FailNextMarks(5);
         controller.ToggleBackdrop();
 
         var result = controller.HandOver(() => true, retries: 3);

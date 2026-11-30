@@ -59,3 +59,7 @@ dotnet_diagnostic.RS0030.severity = error
 # harmless lines whose only fix is a `_ =` on each. The results that matter, a Win32 call's
 # success, are CA1806's, which stays on.
 dotnet_diagnostic.IDE0058.severity = none
+
+# CA1303 (literal strings in the UI instead of resources, for translation) is off, by Stefan's
+# call (2026-11-30): the app is English only.
+dotnet_diagnostic.CA1303.severity = none

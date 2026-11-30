@@ -107,7 +107,8 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
             return true;
         });
 
-        Assert.True(result!.HandedOver);
+        Assert.NotNull(result);
+        Assert.True(result.HandedOver);
         Assert.Equal(1, started);
         controller.Stop(); // this copy quits
 
@@ -117,7 +118,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
         Assert.True(elevated.Always.IsOn);
         Assert.Equal(1, _task.Registers);
         // Start at logon is on: the task's logon trigger starts the app now, and the shortcut is gone.
-        Assert.True(_task.Task!.StartsAtLogon);
+        Assert.True(_task.Task?.StartsAtLogon);
         Assert.False(_shortcut.Exists);
         Assert.True(elevated.StartAtLogon.IsOn);
     }
@@ -132,7 +133,8 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
 
         var result = NewRun().Always.TurnOn(elevated: false, controller, () => false);
 
-        Assert.False(result!.HandedOver);
+        Assert.NotNull(result);
+        Assert.False(result.HandedOver);
         Assert.False(dota.HasBorder);
         Assert.Null(_task.Task);
     }
@@ -158,7 +160,7 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
 
         NewRun().Always.SetUp();
 
-        Assert.False(_task.Task!.StartsAtLogon);
+        Assert.False(_task.Task?.StartsAtLogon);
         Assert.False(_shortcut.Exists);
         Assert.False(NewRun().StartAtLogon.IsOn);
     }
@@ -202,17 +204,17 @@ public sealed class AlwaysAsAdministratorTests : IDisposable
         var run = NewRun();
         run.StartAtLogon.ApplyAtStart();
 
-        Assert.True(_task.Task!.StartsAtLogon);
+        Assert.True(_task.Task?.StartsAtLogon);
         Assert.False(_shortcut.Exists);
         Assert.True(run.StartAtLogon.IsOn);
 
         run.StartAtLogon.Set(false);
-        Assert.False(_task.Task!.StartsAtLogon);
+        Assert.False(_task.Task?.StartsAtLogon);
         Assert.False(_shortcut.Exists);
         Assert.False(run.StartAtLogon.IsOn);
 
         run.StartAtLogon.Set(true);
-        Assert.True(_task.Task!.StartsAtLogon);
+        Assert.True(_task.Task?.StartsAtLogon);
         Assert.False(_shortcut.Exists);
         Assert.True(Store.Load().Settings.StartAtLogon);
     }

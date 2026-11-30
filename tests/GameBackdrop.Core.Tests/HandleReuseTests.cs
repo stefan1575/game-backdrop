@@ -89,11 +89,11 @@ public sealed class HandleReuseTests(ITestOutputHelper output)
                 var process = desktop.StartProcess(Novel);
                 var splash = desktop.OpenPopup(process, new Rect(100, 100, 500, 400));
                 var game = desktop.OpenWindowed(process, new Size(1280, 720), show: false);
-                var act = () => desktop.Show(game);
+                void Act() => desktop.Show(game);
                 // The splash was restyled and centred when it opened; it must be back where it was first.
-                return name.Contains("splash's handle")
-                    ? new(desktop, controller, splash, act, [(game, game.Outer, game.Style)])
-                    : new(desktop, controller, game, act, [(splash, new Rect(100, 100, 500, 400), FakeWindowSystem.Popup)]);
+                return name.Contains("splash's handle", StringComparison.Ordinal)
+                    ? new(desktop, controller, splash, Act, [(game, game.Outer, game.Style)])
+                    : new(desktop, controller, game, Act, [(splash, new Rect(100, 100, 500, 400), FakeWindowSystem.Popup)]);
             }
             case "the game coming to the foreground":
             {
@@ -181,8 +181,12 @@ public sealed class HandleReuseTests(ITestOutputHelper output)
             if (notPutBack.Count > 0) problems.Add($"Stop could not put back {notPutBack.Count} window(s)");
             if (run.Controller.TrackedWindows.Count > 0) problems.Add("windows still tracked after Stop");
             foreach (var (window, outer, style) in run.PutBack)
+            {
                 if (window.Outer != outer || window.Style != style || window.IsMarkedFullscreen)
+                {
                     problems.Add("the game's other window was not put back");
+                }
+            }
             if (problems.Count > 0)
                 failures.Add($"k={k} (after {run.Desktop.Calls[after].Call}): {string.Join("; ", problems)}");
         }
