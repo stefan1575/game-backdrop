@@ -90,10 +90,12 @@ internal sealed class TrayApplication : ApplicationContext
         {
             // A test copy runs beside the real one: its own icon and text, so it's never taken for the real one.
             Icon = testCopy is null ? AppIcon.Small : AppIcon.TestCopySmall,
-            Text = TestCopy.TrayText(testCopy, Elevated),
+            Text = TestCopy.TrayText(testCopy, Elevated, _games.Games.Count),
             ContextMenuStrip = menu,
             Visible = true,
         };
+        // The count follows the list as games are added or removed.
+        _games.Changed += () => _icon.Text = TestCopy.TrayText(testCopy, Elevated, _games.Games.Count);
         _icon.MouseDoubleClick += (_, e) =>
         {
             if (e.Button == MouseButtons.Left) ShowList();

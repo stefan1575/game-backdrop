@@ -38,14 +38,22 @@ public sealed class TestCopy
     public string MenuLabel => $"TEST COPY: {Folder}";
 
     /// <summary>
-    /// The tray icon's tooltip. The real copy's is as it always was; a test copy's starts with
-    /// TEST COPY and names its folder, cut at the start to fit <see cref="TrayTextLimit"/>.
+    /// The tray icon's tooltip: the app's name and how many <paramref name="games"/> are on the
+    /// list, enabled or not. A test copy's starts with TEST COPY and names its folder on a second
+    /// line, cut at the start to fit <see cref="TrayTextLimit"/>; the count is never cut.
     /// </summary>
-    public static string TrayText(TestCopy? copy, bool elevated)
+    public static string TrayText(TestCopy? copy, bool elevated, int games)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(games);
         var admin = elevated ? " (administrator)" : "";
-        if (copy is null) return "Game Backdrop" + admin;
-        var head = $"TEST COPY of Game Backdrop{admin}: ";
+        var count = games switch
+        {
+            0 => "no games",
+            1 => "1 game",
+            _ => $"{games} games",
+        };
+        if (copy is null) return $"Game Backdrop{admin}: {count}";
+        var head = $"TEST COPY of Game Backdrop{admin}: {count}\n";
         var room = TrayTextLimit - head.Length;
         // The end of the folder says most: keep it, and cut the start.
         return head + (copy.Folder.Length <= room ? copy.Folder : "…" + copy.Folder[^(room - 1)..]);
