@@ -58,4 +58,17 @@ public sealed class TestCopy
         // The end of the folder says most: keep it, and cut the start.
         return head + (copy.Folder.Length <= room ? copy.Folder : "…" + copy.Folder[^(room - 1)..]);
     }
+
+    /// <summary>
+    /// Show the tray tooltip for <paramref name="games"/> now with <paramref name="show"/>, and
+    /// again each time the list changes (<see cref="GameListModel.Changed"/>), so its count
+    /// follows games added or removed without a restart.
+    /// </summary>
+    public static void FollowTrayText(GameListModel games, TestCopy? copy, bool elevated, Action<string> show)
+    {
+        ArgumentNullException.ThrowIfNull(games);
+        ArgumentNullException.ThrowIfNull(show);
+        show(TrayText(copy, elevated, games.Games.Count));
+        games.Changed += () => show(TrayText(copy, elevated, games.Games.Count));
+    }
 }
