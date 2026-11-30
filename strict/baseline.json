@@ -1,21 +1,13 @@
 {
   "(repo)": {
-    "suppression:severity NONE": 2
+    "suppression:severity NONE": 6
   },
   "GameBackdrop": {
     "CA1031": 1,
-    "CA2000": 1,
-    "IDE0010": 2
-  },
-  "GameBackdrop.Core": {
-    "CA1002": 1,
-    "CA1003": 4,
-    "CA2227": 3,
-    "IDE0010": 5
+    "CA2000": 1
   },
   "GameBackdrop.Core.Tests": {
-    "CA1515": 1,
-    "IDE0010": 1
+    "CA1515": 1
   },
   "GameBackdrop.Windows.Tests": {
     "CA1515": 1

@@ -84,7 +84,6 @@ internal static class Program
                     case 'R': NextSize(hwnd); break;
                     case 'C': ToggleCloak(hwnd); break;
                     case VK_ESCAPE: DestroyWindow(hwnd); break;
-                    default: break;
                 }
                 return 0;
             case WM_SIZE:
@@ -97,8 +96,6 @@ internal static class Program
             case WM_DESTROY:
                 PostQuitMessage(0);
                 return 0;
-            default:
-                break;
         }
         return DefWindowProc(hwnd, msg, wParam, lParam);
     }

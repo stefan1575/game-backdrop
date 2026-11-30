@@ -201,7 +201,6 @@ internal sealed class GameListForm : Form
                 case NameColumn: _model.Rename(exe, value as string); break;
                 case EnabledColumn: _model.SetEnabled(exe, value is true); break;
                 case KeepMouseColumn: _model.SetKeepMouseInside(exe, value is true); break;
-                default: break;
             }
         });
         // A blank name shows the exe's name again; a refused change shows what's saved.
